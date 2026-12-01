@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-01T07:56:27.697Z",
+  "timestamp": "2026-12-01T08:22:15.275Z",
   "source": "AstronomyAPI v2",
   "referenceLocation": {
     "latitude": 0,
@@ -9,111 +9,111 @@
     "Sun": {
       "name": "Sun",
       "equatorial": {
-        "ra": 247.39849365595887,
-        "dec": -21.81010442251965
+        "ra": 247.42639810299772,
+        "dec": -21.815647213150864
       },
       "horizontalGreenwich": {
-        "alt": 29.39,
-        "az": 115.24
+        "alt": 35.17,
+        "az": 117.04
       }
     },
     "Moon": {
       "name": "Moon",
       "equatorial": {
-        "ra": 160.6000013335239,
-        "dec": 6.578460983846109
+        "ra": 160.72040033666758,
+        "dec": 6.464476432286737
       },
       "horizontalGreenwich": {
-        "alt": 60.61,
-        "az": 283.5
+        "alt": 54.43,
+        "az": 281.16
       }
     },
     "Mercury": {
       "name": "Mercury",
       "equatorial": {
-        "ra": 230.50541023081962,
-        "dec": -16.9343133235257
+        "ra": 230.53651940367934,
+        "dec": -16.945869751685354
       },
       "horizontalGreenwich": {
-        "alt": 46.04,
-        "az": 114.81
+        "alt": 51.8,
+        "az": 118.12
       }
     },
     "Venus": {
       "name": "Venus",
       "equatorial": {
-        "ra": 206.7192193511114,
-        "dec": -9.428725612324275
+        "ra": 206.73059209544658,
+        "dec": -9.433411768807257
       },
       "horizontalGreenwich": {
-        "alt": 70.27,
-        "az": 119.03
+        "alt": 75.58,
+        "az": 131.16
       }
     },
     "Mars": {
       "name": "Mars",
       "equatorial": {
-        "ra": 154.90946831940494,
-        "dec": 12.90783237415262
+        "ra": 154.92010820680628,
+        "dec": 12.902478804798148
       },
       "horizontalGreenwich": {
-        "alt": 53.54,
-        "az": 292.08
+        "alt": 47.5,
+        "az": 289.3
       }
     },
     "Jupiter": {
       "name": "Jupiter",
       "equatorial": {
-        "ra": 149.3155030717656,
-        "dec": 13.331757703521017
+        "ra": 149.32403153781814,
+        "dec": 13.327358810719193
       },
       "horizontalGreenwich": {
-        "alt": 48.2,
-        "az": 290.24
+        "alt": 42.1,
+        "az": 288.1
       }
     },
     "Saturn": {
       "name": "Saturn",
       "equatorial": {
-        "ra": 8.370696492691593,
-        "dec": 0.8111878557778588
+        "ra": 8.32807626599896,
+        "dec": 0.8092318767640843
       },
       "horizontalGreenwich": {
-        "alt": -88.76,
-        "az": 49.14
+        "alt": -82.51,
+        "az": 83.78
       }
     },
     "Uranus": {
       "name": "Uranus",
       "equatorial": {
-        "ra": 61.87048491396155,
-        "dec": 20.80253881001998
+        "ra": 61.81953344532843,
+        "dec": 20.81656560080902
       },
       "horizontalGreenwich": {
-        "alt": -34.63,
-        "az": 295.57
+        "alt": -40.45,
+        "az": 297.84
       }
     },
     "Neptune": {
       "name": "Neptune",
       "equatorial": {
-        "ra": 2.0253369322794015,
-        "dec": -0.6265207216190009
+        "ra": 1.9684800664629734,
+        "dec": -0.6280264815414653
       },
       "horizontalGreenwich": {
-        "alt": -82.69,
-        "az": 94.93
+        "alt": -76.18,
+        "az": 92.63
       }
     },
     "Pluto": {
       "name": "Pluto",
       "equatorial": {
-        "ra": 306.4563870188715,
-        "dec": -23.581379331591695
+        "ra": 306.40330859785763,
+        "dec": -23.567324667965718
       },
       "horizontalGreenwich": {
-        "alt": -24.72,
-        "az": 116.13
+        "alt": -18.84,
+        "az": 114.99
       }
     }
   }
