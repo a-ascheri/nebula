@@ -88,6 +88,7 @@ let bgGroup;             // Vía Láctea (plano galáctico real)
 let animating = false;
 let hasFirstReading = false;
 let activeSensorName = '';
+let sensorIsAbsolute = false;   // true = brújula absoluta (norte real/magnético fiable)
 let lastCoords = null;
 let refreshTimer = null;
 let localTimer = null;
@@ -98,6 +99,8 @@ let showTrails = true;
 let showBelow = false;
 
 const targetQuaternion = new THREE.Quaternion();
+const lastSensorQuaternion = new THREE.Quaternion();
+let hasSensorQuaternion = false;
 const Q_ENU_TO_THREE = new THREE.Quaternion().setFromAxisAngle(
   new THREE.Vector3(1, 0, 0), -Math.PI / 2
 );
@@ -139,7 +142,7 @@ const controlsEl = $('chip-bar'), zoomEl = $('zoom-pad');
 const btnZoomIn = $('btn-zoom-in'), btnZoomOut = $('btn-zoom-out'), btnZoomReset = $('btn-zoom-reset');
 const btnTrails = $('btn-trails'), btnBelow = $('btn-below');
 const btnCamera = $('btn-camera'), cameraFeedEl = $('camera-feed');
-const btnCalibrate = $('btn-calibrate'), btnList = $('btn-list'), btnNight = $('btn-night');
+const btnCalibrate = $('btn-calibrate'), btnList = $('btn-list');
 const crosshairEl = $('crosshair'), calibPanelEl = $('calib-panel');
 const calibTargetEl = $('calib-target'), calibMsgEl = $('calib-msg'), calibWarnEl = $('calib-warn');
 const calibReadoutEl = $('calib-readout');
@@ -148,10 +151,16 @@ const infoCardEl = $('info-card'), infoNameEl = $('info-name'), infoTypeEl = $('
 const infoGridEl = $('info-grid'), infoDotEl = $('info-dot'), infoNoteEl = $('info-note');
 const btnInfoClose = $('info-close');
 const listSheetEl = $('list-sheet'), listBodyEl = $('list-body'), btnListClose = $('list-close');
+const listSearchEl = $('list-search');
+const astroPointerEl = $('astro-pointer');
+const astroPointerBadgeEl = $('astro-pointer-badge');
+const astroPointerArrowEl = $('astro-pointer-arrow');
+const astroPointerLabelEl = $('astro-pointer-label');
 const toastEl = $('toast');
 
 // Ajuste fino de rumbo (slider permanente)
 const fineAdjustBarEl = $('fine-adjust-bar');
+const fineAdjustStepsEl = $('fine-adjust-steps');
 const fineAdjustSliderEl = $('fine-adjust-slider');
 const fineAdjustValueEl = $('fine-adjust-value');
 
@@ -159,6 +168,7 @@ const fineAdjustValueEl = $('fine-adjust-value');
 const calibAimEl = $('calib-aim');
 const calibAimCrosshairEl = $('calib-aim-crosshair');
 const calibAimBtnEl = $('calib-aim-btn');
+const calibAimCancelEl = $('calib-aim-cancel');
 
 function setHud(text) {
   hudEl.textContent = text;
@@ -170,7 +180,9 @@ function updateHud() {
   const corr = Math.abs(headingCorrection) >= 0.5
     ? ` · rumbo ${headingCorrection > 0 ? '+' : ''}${Math.round(headingCorrection)}°`
     : '';
-  setHud(`${vis} astros visibles · ${activeSensorName}${corr}`);
+  const rel = activeSensorName && activeSensorName !== 'sin sensores' && !sensorIsAbsolute
+    ? ' (relativo)' : '';
+  setHud(`${vis} astros visibles · ${activeSensorName}${rel}${corr}`);
 }
 
 let toastTimer = null;
@@ -263,6 +275,8 @@ function getScreenQuaternion() {
 }
 
 function applyTargetQuaternion(q) {
+  lastSensorQuaternion.copy(q);
+  hasSensorQuaternion = true;
   const corrected = Q_YAW.clone().multiply(q);
   targetQuaternion.copy(corrected);
   if (!hasFirstReading) {
@@ -292,6 +306,22 @@ function applyCorrectionDelta(delta) {
 
 function updateYawQuaternion() {
   Q_YAW.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -THREE.MathUtils.degToRad(headingCorrection));
+}
+
+// El slider de ajuste fino es un recorte RELATIVO de la sesión: siempre
+// arranca en 0 y lo que se mueve se suma a headingCorrection (que es la
+// corrección total, p. ej. la guardada de una calibración anterior).
+let fineAdjustSessionDelta = 0;
+
+function formatFineDelta(deg) {
+  if (Math.abs(deg) < 0.05) return '0°';
+  return `${deg > 0 ? '+' : ''}${Number(deg.toFixed(1))}°`;
+}
+
+function setFineAdjustUi(delta) {
+  fineAdjustSessionDelta = Math.max(-180, Math.min(180, delta));
+  fineAdjustSliderEl.value = String(fineAdjustSessionDelta);
+  fineAdjustValueEl.textContent = formatFineDelta(fineAdjustSessionDelta);
 }
 
 // ---------------------------------------------------------------------
@@ -893,11 +923,7 @@ function initControls() {
     else listSheetEl.classList.add('hidden');
   });
   btnListClose.addEventListener('click', () => listSheetEl.classList.add('hidden'));
-
-  btnNight.addEventListener('click', () => {
-    btnNight.classList.toggle('active');
-    document.body.classList.toggle('night');
-  });
+  listSearchEl.addEventListener('input', renderListSheet);
 
   // Selección con toque (área de toque generosa alrededor del astro)
   let pointerDown = null;
@@ -939,16 +965,26 @@ function initControls() {
   btnCalSet.addEventListener('click', enterCalibAim);
   btnCalClose.addEventListener('click', closeCalibration);
   calibAimBtnEl.addEventListener('click', finishCalibAim);
+  calibAimCancelEl.addEventListener('click', cancelCalibAim);
 
-  // Ajuste fino de rumbo (slider permanente)
+  // Ajuste fino de rumbo: slider y botones aplican incrementos relativos
+  // sobre la corrección total, arrancando siempre en 0.
   fineAdjustSliderEl.addEventListener('input', () => {
-    const d = parseFloat(fineAdjustSliderEl.value);
-    if (!Number.isFinite(d)) return;
-    headingCorrection = d;
-    updateYawQuaternion();
-    saveCalibration();
-    updateHud();
-    fineAdjustValueEl.textContent = `${headingCorrection >= 0 ? '+' : ''}${headingCorrection.toFixed(1)}°`;
+    const v = parseFloat(fineAdjustSliderEl.value);
+    if (!Number.isFinite(v)) return;
+    const delta = normalize180(v - fineAdjustSessionDelta);
+    fineAdjustSessionDelta = v;
+    fineAdjustValueEl.textContent = formatFineDelta(fineAdjustSessionDelta);
+    if (Math.abs(delta) >= 0.01) applyCorrectionDelta(delta);
+  });
+
+  fineAdjustStepsEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-step]');
+    if (!btn) return;
+    const step = parseFloat(btn.dataset.step);
+    if (!Number.isFinite(step)) return;
+    applyCorrectionDelta(step);
+    setFineAdjustUi(fineAdjustSessionDelta + step);
   });
   calibTargetEl.addEventListener('change', onCalibTargetChange);
 
@@ -993,21 +1029,51 @@ function readStoredCalib() {
   return null;
 }
 
-function restoreCalibration(lat, lon) {
+function restoreCalibration(lat, lon, isAbsolute) {
   const s = readStoredCalib();
-  if (!s) return;
-  if (s.lat == null) {
-    // clave antigua sin ubicación: se conserva
-    headingCorrection = normalize180(s.corr);
-  } else if (Math.abs(s.lat - lat) > 0.5 || Math.abs(s.lon - lon) > 0.5) {
-    // cambió mucho el lugar: la declinación magnética ya no es la misma
+  if (!isAbsolute) {
+    // Con un sensor relativo el 0 de rumbo es arbitrario en cada arranque:
+    // un ajuste guardado de otra sesión no sirve y correría el norte.
     headingCorrection = 0;
-    localStorage.removeItem('nebula.calib');
-    showToast('Ajuste de rumbo restablecido: cambiaste mucho de ubicación.', 4200);
-  } else {
-    headingCorrection = normalize180(s.corr);
+    if (s) {
+      localStorage.removeItem('nebula.calib');
+      localStorage.removeItem('nebula.headingCorrection');
+    }
+    updateYawQuaternion();
+    if (hasSensorQuaternion) {
+      targetQuaternion.copy(lastSensorQuaternion);
+      if (camera) camera.quaternion.copy(targetQuaternion);
+    }
+    return;
+  }
+  if (s) {
+    // El ajuste solo vale para el mismo tipo de referencia (brújula absoluta
+    // vs. sensor relativo) y para la misma zona; si no, se reinicia.
+    // Los ajustes guardados por versiones anteriores (sin campo `absolute`)
+    // se descartan una vez para evitar arrastrar un desvío de rumbo viejo.
+    const legacy = typeof s.absolute !== 'boolean';
+    const refChanged = !legacy && s.absolute !== isAbsolute;
+    const placeChanged = !legacy && !refChanged && s.lat != null &&
+      (Math.abs(s.lat - lat) > 0.5 || Math.abs(s.lon - lon) > 0.5);
+    if (legacy || refChanged || placeChanged) {
+      headingCorrection = 0;
+      localStorage.removeItem('nebula.calib');
+      localStorage.removeItem('nebula.headingCorrection');
+      showToast(legacy
+        ? 'Se reinició el ajuste de rumbo guardado para recalibrar la brújula.'
+        : refChanged
+          ? 'Cambió el tipo de brújula (absoluta/relativa): se reinició el ajuste de rumbo.'
+          : 'Ajuste de rumbo restablecido: cambiaste mucho de ubicación.', 4500);
+    } else {
+      headingCorrection = normalize180(s.corr);
+    }
   }
   updateYawQuaternion();
+  // Si los sensores ya entregaron una lectura, reaplicamos el ajuste guardado.
+  if (hasSensorQuaternion) {
+    targetQuaternion.copy(Q_YAW).multiply(lastSensorQuaternion);
+    if (camera) camera.quaternion.copy(targetQuaternion);
+  }
 }
 
 function saveCalibration() {
@@ -1015,7 +1081,8 @@ function saveCalibration() {
     localStorage.setItem('nebula.headingCorrection', String(headingCorrection));
     if (lastCoords) {
       localStorage.setItem('nebula.calib', JSON.stringify({
-        corr: headingCorrection, lat: lastCoords.lat, lon: lastCoords.lon, ts: Date.now()
+        corr: headingCorrection, lat: lastCoords.lat, lon: lastCoords.lon,
+        ts: Date.now(), absolute: sensorIsAbsolute
       }));
     }
   } catch (e) { /* sin almacenamiento */ }
@@ -1089,8 +1156,6 @@ function openCalibration() {
 
   // Siempre mostramos el slider de ajuste fino al entrar a calibrar
   fineAdjustBarEl.classList.remove('hidden');
-  fineAdjustSliderEl.value = String(headingCorrection);
-  fineAdjustValueEl.textContent = `${headingCorrection >= 0 ? '+' : ''}${headingCorrection.toFixed(1)}°`;
 
   if (candidates.length === 0) {
     calibTargetEl.classList.add('hidden');
@@ -1143,6 +1208,25 @@ function enterCalibAim() {
   updateCalibAimReadout();
 }
 
+/** Vuelve del modo apuntar al menú de elección de astro. */
+function returnToCalibSelect() {
+  calibMode = 'select';
+  calibAimEl.classList.add('hidden');
+  calibPanelEl.classList.remove('hidden');
+  crosshairEl.classList.remove('aim');
+  crosshairEl.classList.remove('hidden');
+  updateCalibTargetRing();
+}
+
+/** Cancela el modo apuntar sin aplicar cambios y vuelve a elegir astro. */
+function cancelCalibAim() {
+  if (calibMode === 'aim') {
+    returnToCalibSelect();
+    setCalibMsg('Calibración cancelada. Elegí el astro y tocá Calibrar para apuntarlo.');
+    updateCalibReadout(cameraAimAngles());
+  }
+}
+
 /** Aplica la corrección desde el modo apuntar y vuelve a elegir astro. */
 function finishCalibAim() {
   if (!calibTargetBody) return;
@@ -1166,14 +1250,7 @@ function finishCalibAim() {
   );
 
   // Volvemos al modo selección para elegir otro astro o cerrar
-  calibMode = 'select';
-  calibAimEl.classList.add('hidden');
-  calibPanelEl.classList.remove('hidden');
-  crosshairEl.classList.remove('aim');
-  crosshairEl.classList.remove('hidden');
-  updateCalibTargetRing();
-  fineAdjustSliderEl.value = String(headingCorrection);
-  fineAdjustValueEl.textContent = `${headingCorrection >= 0 ? '+' : ''}${headingCorrection.toFixed(1)}°`;
+  returnToCalibSelect();
 }
 
 /** Readout del modo apuntar: muestra la desviación respecto al objetivo. */
@@ -1190,6 +1267,7 @@ function updateCalibAimReadout() {
 
 function resetCalibration() {
   applyCorrectionDelta(-headingCorrection);
+  setFineAdjustUi(0);
   setCalibMsg('Corrección restablecida a 0°.', true);
 }
 
@@ -1732,11 +1810,40 @@ function convertEphemerisToLocal(data, lat, lon) {
 // ---------------------------------------------------------------------
 // SENSORES: OrientationSensor -> absolute -> normal (cadena robusta)
 // ---------------------------------------------------------------------
+
+/**
+ * Puerta de estabilización: evita fijar el rumbo inicial con la primera
+ * lectura (el magnetómetro/giroscopio puede tardar en asentarse o entregar
+ * un valor transitorio). Acepta cuando varias lecturas cercanas coinciden.
+ */
+function createStabilityGate() {
+  const start = performance.now();
+  const yaws = [];
+  const dir = new THREE.Vector3();
+  const yawOf = (q) => {
+    dir.set(0, 0, -1).applyQuaternion(q);
+    return norm360(THREE.MathUtils.radToDeg(Math.atan2(dir.x, -dir.z)));
+  };
+  return (q) => {
+    yaws.push(yawOf(q));
+    if (yaws.length > 8) yaws.shift();
+    const elapsed = performance.now() - start;
+    if (yaws.length >= 4 && elapsed >= 250) {
+      const ref = yaws[yaws.length - 1];
+      if (yaws.every((y) => Math.abs(normalize180(y - ref)) <= 10)) return true;
+    }
+    // Si el teléfono se está moviendo, no rechazamos la fuente: tras 1.5 s
+    // aceptamos la última lectura para no quedar colgados en "Iniciando sensores".
+    return elapsed >= 1500 && yaws.length >= 2;
+  };
+}
+
 async function initSensors() {
   if ('AbsoluteOrientationSensor' in window) {
     try {
       await startGenericSensor();
       activeSensorName = 'OrientationSensor';
+      sensorIsAbsolute = true;
       return;
     } catch (e) {
       console.warn('AbsoluteOrientationSensor no disponible, usando fallback:', e);
@@ -1749,8 +1856,9 @@ async function initSensors() {
   let lastErr = null;
   for (const evName of chain) {
     try {
-      await startDeviceOrientation(evName);
+      const absolute = await startDeviceOrientation(evName);
       activeSensorName = evName;
+      sensorIsAbsolute = !!absolute;
       return;
     } catch (e) { lastErr = e; }
   }
@@ -1771,6 +1879,7 @@ async function startGenericSensor() {
 
   return new Promise((resolve, reject) => {
     const sensor = new AbsoluteOrientationSensor({ frequency: 60 });
+    const settled = createStabilityGate();
     let gotReading = false;
 
     sensor.addEventListener('reading', () => {
@@ -1778,8 +1887,12 @@ async function startGenericSensor() {
       // Sensor (ENU) -> mundo Three.js + compensación de pantalla.
       const qSensor = new THREE.Quaternion().fromArray(sensor.quaternion);
       const q = Q_ENU_TO_THREE.clone().multiply(qSensor).multiply(getScreenQuaternion());
+      if (!gotReading) {
+        if (!settled(q)) return;
+        gotReading = true;
+        resolve();
+      }
       applyTargetQuaternion(q);
-      if (!gotReading) { gotReading = true; resolve(); }
     });
 
     sensor.addEventListener('error', (event) => {
@@ -1794,20 +1907,28 @@ async function startGenericSensor() {
         try { sensor.stop(); } catch (_) { /* nada */ }
         reject(new Error('El sensor no entregó lecturas.'));
       }
-    }, 3000);
+    }, 3500);
   });
 }
 
 function startDeviceOrientation(eventName) {
   return new Promise((resolve, reject) => {
     let gotReading = false;
+    let isAbsolute = false;
     const euler = new THREE.Euler();
+    const settled = createStabilityGate();
 
     const handler = (e) => {
-      if (e.alpha == null || e.beta == null || e.gamma == null) return;
+      const compass = Number.isFinite(e.webkitCompassHeading) ? e.webkitCompassHeading : null;
+      let alpha = e.alpha;
+      if (compass != null) alpha = norm360(360 - compass); // iOS: heading horario
+      if (alpha == null || e.beta == null || e.gamma == null) return;
+
+      const abs = eventName === 'deviceorientationabsolute' || e.absolute === true || compass != null;
+      if (abs) isAbsolute = true;
       euler.set(
         THREE.MathUtils.degToRad(e.beta),
-        THREE.MathUtils.degToRad(e.alpha),
+        THREE.MathUtils.degToRad(alpha),
         -THREE.MathUtils.degToRad(e.gamma),
         'YXZ'
       );
@@ -1815,8 +1936,12 @@ function startDeviceOrientation(eventName) {
         .setFromEuler(euler)
         .multiply(Q_ENU_TO_THREE)
         .multiply(getScreenQuaternion());
+      if (!gotReading) {
+        if (!settled(q)) return;
+        gotReading = true;
+        resolve(isAbsolute);
+      }
       applyTargetQuaternion(q);
-      if (!gotReading) { gotReading = true; resolve(); }
     };
 
     window.addEventListener(eventName, handler, true);
@@ -1825,7 +1950,7 @@ function startDeviceOrientation(eventName) {
         window.removeEventListener(eventName, handler, true);
         reject(new Error(`El evento ${eventName} no entregó lecturas.`));
       }
-    }, 4000);
+    }, 3500);
   });
 }
 
@@ -1872,6 +1997,7 @@ function deselectBody() {
   selectedName = null;
   selectedRing.visible = false;
   infoCardEl.classList.add('hidden');
+  hideAstroPointer();
 }
 
 function infoCell(label, value) {
@@ -1921,9 +2047,31 @@ function showInfoCard(a) {
   infoCardEl.classList.remove('hidden');
 }
 
-function showListSheet() {
-  const sorted = [...currentAstros].sort((x, y) => y.altitude - x.altitude);
+function normalizeSearch(text) {
+  return String(text || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+function renderListSheet() {
+  const q = normalizeSearch(listSearchEl.value);
+  const sorted = [...currentAstros]
+    .sort((x, y) => y.altitude - x.altitude)
+    .filter((a) => !q ||
+      normalizeSearch(displayName(a)).includes(q) ||
+      normalizeSearch(a.name).includes(q));
+
   listBodyEl.innerHTML = '';
+  if (!sorted.length) {
+    const empty = document.createElement('div');
+    empty.className = 'list-empty';
+    empty.textContent = 'No encontré astros con ese nombre.';
+    listBodyEl.appendChild(empty);
+    return;
+  }
+
   sorted.forEach((a) => {
     const b = document.createElement('button');
     b.className = 'list-item' + (a.altitude < 0 ? ' below' : '');
@@ -1938,7 +2086,79 @@ function showListSheet() {
     });
     listBodyEl.appendChild(b);
   });
+}
+
+function showListSheet() {
+  listSearchEl.value = '';
+  renderListSheet();
   listSheetEl.classList.remove('hidden');
+}
+
+/**
+ * Señalador con flecha hacia el astro seleccionado. Se muestra en un anillo
+ * alrededor del centro de la pantalla cuando el astro queda fuera de la vista
+ * (o detrás del teléfono); si ya está en pantalla se oculta.
+ */
+function hideAstroPointer() {
+  astroPointerEl.classList.add('hidden');
+}
+
+function updateAstroPointer() {
+  if (!selectedName || calibActive || !camera || !listSheetEl.classList.contains('hidden')) {
+    hideAstroPointer();
+    return;
+  }
+  const a = currentAstros.find((x) => x.name === selectedName);
+  if (!a) {
+    hideAstroPointer();
+    return;
+  }
+
+  // Dirección del astro en coordenadas de la cámara (x derecha, y arriba, -z al frente)
+  const dir = sphericalToCartesian(a.altitude, a.azimuth, 1);
+  dir.applyQuaternion(camera.quaternion.clone().invert());
+
+  if (dir.z < -0.05) {
+    const tanHalf = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const nx = dir.x / (-dir.z) / (tanHalf * camera.aspect);
+    const ny = dir.y / (-dir.z) / tanHalf;
+    if (Math.abs(nx) <= 0.9 && Math.abs(ny) <= 0.85) {
+      hideAstroPointer();
+      return;
+    }
+  }
+
+  let dx, dy;
+  if (dir.z < -0.05) {
+    dx = dir.x;
+    dy = dir.y;
+  } else {
+    // Detrás del teléfono: indicamos hacia qué lado girar y si está más arriba o abajo
+    const aim = cameraAimAngles();
+    const dAz = normalize180(a.azimuth - aim.az);
+    const turn = Math.sin(THREE.MathUtils.degToRad(dAz));
+    dx = Math.abs(turn) > 0.08 ? turn : (dAz >= 0 ? 1 : -1);
+    dy = Math.abs(dir.y) > 0.25 ? dir.y : 0;
+  }
+  const len = Math.hypot(dx, dy);
+  if (len < 1e-4) { dx = 1; dy = 0; } else { dx /= len; dy /= len; }
+
+  const w = window.innerWidth, h = window.innerHeight;
+  const top = 68;
+  const bottom = Math.max(top + 120, h - 178);
+  const cx = w / 2;
+  const cy = (top + bottom) / 2;
+  const rx = Math.max(40, Math.min(w / 2 - 44, 150));
+  const ry = Math.max(24, (bottom - top) / 2 - 34);
+
+  astroPointerEl.style.left = `${cx + dx * rx}px`;
+  astroPointerEl.style.top = `${cy - dy * ry}px`;
+  astroPointerBadgeEl.style.color = bodyColor(a);
+  astroPointerArrowEl.style.transform =
+    `rotate(${THREE.MathUtils.radToDeg(Math.atan2(-dy, dx))}deg)`;
+  astroPointerLabelEl.textContent =
+    displayName(a) + (a.altitude < 0 ? ' · bajo horizonte' : '');
+  astroPointerEl.classList.remove('hidden');
 }
 
 // ---------------------------------------------------------------------
@@ -1964,6 +2184,8 @@ function animate() {
   }
 
   if (calibActive) calibTick();
+
+  updateAstroPointer();
 
   renderer.render(scene, camera);
 }
@@ -1996,7 +2218,7 @@ function scheduleLocalRefresh() {
     buildSkyBackground();
     refreshMoonPhase();
     updateHud();
-    if (!listSheetEl.classList.contains('hidden')) showListSheet();
+    if (!listSheetEl.classList.contains('hidden')) renderListSheet();
   }, 60 * 1000);
 }
 
@@ -2010,12 +2232,6 @@ async function main() {
 
     setLoadingMsg('Buscando tu ubicación…');
     lastCoords = await getLocation();
-    restoreCalibration(lastCoords.lat, lastCoords.lon);
-
-    // Inicializamos el slider de ajuste fino con el valor guardado
-    fineAdjustBarEl.classList.remove('hidden');
-    fineAdjustSliderEl.value = String(headingCorrection);
-    fineAdjustValueEl.textContent = `${headingCorrection >= 0 ? '+' : ''}${headingCorrection.toFixed(1)}°`;
 
     setLoadingMsg('Consultando efemérides…');
     let apiAstros;
@@ -2033,19 +2249,32 @@ async function main() {
     buildSkyBackground();
 
     setLoadingMsg('Iniciando sensores…');
+    sensorIsAbsolute = false;
     try {
       await initSensors();
     } catch (e) {
       console.warn('Sensores no disponibles:', e);
       activeSensorName = 'sin sensores';
+      sensorIsAbsolute = false;
       hasFirstReading = true; // cámara fija apuntando al norte
       showToast('No hay sensores de orientación: la vista queda fija hacia el norte.', 4200);
     }
+
+    // El ajuste guardado depende del tipo de brújula (absoluta o relativa):
+    // se restaura recién ahora que sabemos cuál se está usando.
+    restoreCalibration(lastCoords.lat, lastCoords.lon, sensorIsAbsolute);
+
+    // El slider de ajuste fino arranca siempre en 0 (recorte de esta sesión).
+    fineAdjustBarEl.classList.remove('hidden');
+    setFineAdjustUi(0);
 
     splashHide();
     controlsEl.classList.remove('hidden');
     zoomEl.classList.remove('hidden');
     updateHud();
+    if (activeSensorName !== 'sin sensores' && !sensorIsAbsolute) {
+      showToast('Rumbo relativo: este dispositivo no dio una brújula absoluta. Usá Calibrar con un astro para orientar el norte.', 6000);
+    }
 
     if (!animating) {
       animating = true;

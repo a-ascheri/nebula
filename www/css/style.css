@@ -1,6 +1,24 @@
 /* =====================================================================
    Nebula — estilos (móvil primero, glass oscuro)
    ===================================================================== */
+:root {
+  --edge-left: max(8px, env(safe-area-inset-left));
+  --edge-right: max(12px, env(safe-area-inset-right));
+  --edge-bottom: max(14px, env(safe-area-inset-bottom));
+  --zoom-size: 48px;
+  --rail-gap: 8px;
+  /* Altura total de la columna de controles inferior (zoom = 146 px) + margen. */
+  --controls-space: calc(146px + 14px);
+  /* Borde superior de los paneles flotantes: debajo del HUD. */
+  --panel-top: max(68px, calc(env(safe-area-inset-top) + 56px));
+  /* Ancho común de las barras inferiores: mismo límite que la barra de chips
+     (deja libre la columna de zoom a la derecha) con tope en pantallas anchas. */
+  --rail-width: min(
+    calc(100vw - var(--edge-left) - var(--edge-right) - var(--zoom-size) - var(--rail-gap)),
+    540px
+  );
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -62,22 +80,6 @@ button {
   font-family: inherit;
   cursor: pointer;
   touch-action: manipulation;
-}
-
-/* ---------- Modo luz roja (preserva la visión nocturna) ---------- */
-body.night #sky,
-body.night #vignette,
-body.night #camera-feed {
-  filter: sepia(1) hue-rotate(-45deg) saturate(6) brightness(0.75);
-}
-
-body.night .panel,
-body.night #chip-bar .chip,
-body.night #hud,
-body.night #zoom-pad button {
-  background: rgba(40, 6, 10, 0.78) !important;
-  border-color: rgba(255, 90, 90, 0.4) !important;
-  color: #ffd2c8 !important;
 }
 
 /* ---------- Overlays (carga / error) ---------- */
@@ -221,7 +223,7 @@ body.night #zoom-pad button {
 
 #calib-panel {
   position: fixed;
-  top: max(52px, calc(env(safe-area-inset-top) + 40px));
+  top: var(--panel-top);
   left: 10px;
   right: 10px;
   z-index: 7;
@@ -320,28 +322,73 @@ body.night #zoom-pad button {
 /* ---------- Ajuste fino de rumbo (slider permanente, sobre el menú) ---------- */
 #fine-adjust-bar {
   position: fixed;
-  left: max(8px, env(safe-area-inset-left));
-  bottom: max(84px, env(safe-area-inset-bottom));
+  /* Mismo ancho y borde izquierdo que #chip-bar (mismo límite que el zoom). */
+  left: var(--edge-left);
+  /* Barra de chips (50 px) + 18 px de separación = 68 px.
+     Sumado a la altura de este bloque (34 + 8 + 36 = 78 px) da 146 px,
+     que es justo la altura de la columna de zoom: quedan alineados arriba
+     y abajo, y centrados en vertical con los botones de zoom. */
+  bottom: calc(var(--edge-bottom) + 68px);
   z-index: 6;
   display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 12px;
-  max-width: calc(100vw - 160px);
-  background: rgba(6, 10, 20, 0.82);
-  border: 1px solid rgba(140, 180, 255, 0.18);
-  border-radius: 999px;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  width: var(--rail-width);
+  max-width: calc(100vw - var(--edge-left));
   white-space: nowrap;
 }
 
 #fine-adjust-bar.hidden { display: none !important; }
 
+#fine-adjust-steps {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+}
+
+#fine-adjust-steps button {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 34px;
+  padding: 0 1px;
+  font-size: clamp(9px, 2.6vw, 12px);
+  line-height: 1;
+  color: #cfe0ff;
+  background: rgba(6, 10, 20, 0.82);
+  border: 1px solid rgba(140, 180, 255, 0.22);
+  border-radius: 999px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+#fine-adjust-steps button:active {
+  background: rgba(80, 168, 255, 0.35);
+  border-color: rgba(140, 180, 255, 0.55);
+}
+
+#fine-adjust-main {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  background: rgba(6, 10, 20, 0.82);
+  border: 1px solid rgba(140, 180, 255, 0.18);
+  border-radius: 999px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
 #fine-adjust-label {
   font-size: 12px;
   color: #9db4d8;
-  min-width: 64px;
+  min-width: 0;
 }
 
 #fine-adjust-slider {
@@ -352,7 +399,7 @@ body.night #zoom-pad button {
   background: rgba(140, 180, 255, 0.2);
   outline: none;
   flex: 1;
-  min-width: 120px;
+  min-width: 50px;
 }
 
 #fine-adjust-slider::-webkit-slider-thumb {
@@ -380,8 +427,10 @@ body.night #zoom-pad button {
   font-size: 12px;
   font-family: ui-monospace, Menlo, Consolas, monospace;
   color: #50a8ff;
-  min-width: 32px;
+  min-width: 46px;
   text-align: right;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
 }
 
 /* ---------- Modo apuntar y fijar (mira + botón Calibrar) ---------- */
@@ -429,36 +478,59 @@ body.night #zoom-pad button {
   margin-top: -1px;
 }
 
-#calib-aim-btn {
+/* Botones Calibrar/Cancelar: centrados en el ancho completo y por encima
+   de la columna de zoom (146 px) y del bloque de ajuste fino. */
+#calib-aim-actions {
   position: absolute;
-  bottom: max(130px, env(safe-area-inset-bottom) + 40px);
+  left: 0;
+  right: 0;
+  bottom: calc(var(--edge-bottom) + var(--controls-space) + 14px);
   z-index: 9;
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  padding: 0 16px;
+}
+
+#calib-aim-actions button {
   pointer-events: auto;
-  padding: 10px 22px;
+  min-width: 128px;
+  padding: 11px 24px;
   font-size: 15px;
   color: #fff;
   background: rgba(50, 100, 200, 0.9);
   border: 1px solid rgba(160, 200, 255, 0.8);
   border-radius: 22px;
   backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   box-shadow: 0 4px 12px rgba(0,0,0,0.35);
 }
 
-#calib-aim-btn:active {
+#calib-aim-actions #calib-aim-cancel {
+  background: rgba(40, 50, 75, 0.9);
+  border-color: rgba(160, 190, 255, 0.5);
+}
+
+#calib-aim-actions button:active {
   background: rgba(70, 120, 220, 0.95);
+}
+
+#calib-aim-actions #calib-aim-cancel:active {
+  background: rgba(70, 85, 120, 0.95);
 }
 
 /* ---------- Barra de chips (slider horizontal al pie) ---------- */
 #chip-bar {
   position: fixed;
-  left: max(8px, env(safe-area-inset-left));
-  bottom: max(14px, env(safe-area-inset-bottom));
+  left: var(--edge-left);
+  bottom: var(--edge-bottom);
   z-index: 6;
   display: flex;
   gap: 8px;
   padding: 6px 10px;
-  /* Deja espacio al zoom (derecha, círculos de 48 px de diámetro + margen) para que no se solapen */
-  max-width: calc(100vw - 74px);
+  /* Mismo ancho que #fine-adjust-bar: deja libre la columna de zoom. */
+  width: var(--rail-width);
+  max-width: calc(100vw - var(--edge-left));
   background: rgba(6, 10, 20, 0.82);
   border: 1px solid rgba(140, 180, 255, 0.18);
   border-radius: 999px;
@@ -539,7 +611,7 @@ body.night #zoom-pad button {
   position: fixed;
   left: 50%;
   transform: translateX(-50%);
-  bottom: max(64px, calc(env(safe-area-inset-bottom) + 62px));
+  bottom: calc(var(--edge-bottom) + var(--controls-space) + 6px);
   z-index: 7;
   width: min(88vw, 350px);
   padding: 14px 16px;
@@ -618,11 +690,12 @@ body.night #zoom-pad button {
 #list-sheet {
   position: fixed;
   left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
+  /* Debajo del HUD y por encima de los controles inferiores (zoom/ajuste). */
+  top: var(--panel-top);
+  transform: translateX(-50%);
   z-index: 9;
   width: min(92vw, 380px);
-  max-height: min(72vh, 560px);
+  max-height: min(calc(100vh - var(--panel-top) - var(--edge-bottom) - var(--controls-space) - 10px), 620px);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -648,10 +721,101 @@ body.night #zoom-pad button {
   border-radius: 15px;
 }
 
+.list-search-wrap {
+  padding: 10px 12px 6px;
+  flex: none;
+}
+
+#list-search {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  font-family: inherit;
+  font-size: 14px;
+  color: #fff;
+  background: rgba(30, 45, 80, 0.9);
+  border: 1px solid rgba(160, 190, 255, 0.35);
+  border-radius: 12px;
+  outline: none;
+  -webkit-user-select: text;
+  user-select: text;
+  touch-action: manipulation;
+}
+
+#list-search::placeholder { color: #8fa5c8; }
+
+#list-search:focus {
+  border-color: rgba(140, 190, 255, 0.7);
+}
+
 #list-body {
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
-  padding: 6px 8px 10px;
+  padding: 0 8px 10px;
   -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+
+.list-empty {
+  padding: 14px 10px;
+  font-size: 13px;
+  text-align: center;
+  color: #8fa5c8;
+}
+
+/* ---------- Señalador hacia el astro seleccionado ---------- */
+#astro-pointer {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  will-change: left, top;
+}
+
+#astro-pointer.hidden { display: none !important; }
+
+#astro-pointer-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  color: #8ec5ff;
+  background: rgba(6, 10, 20, 0.82);
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 0 14px rgba(80, 150, 255, 0.3);
+}
+
+#astro-pointer-arrow {
+  display: block;
+  transform-origin: 50% 50%;
+}
+
+#astro-pointer-label {
+  max-width: 180px;
+  padding: 3px 9px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  white-space: nowrap;
+  color: #dbe6ff;
+  background: rgba(6, 10, 20, 0.82);
+  border: 1px solid rgba(140, 180, 255, 0.25);
+  border-radius: 999px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 .list-item {
@@ -702,7 +866,7 @@ body.night #zoom-pad button {
   position: fixed;
   left: 50%;
   transform: translateX(-50%);
-  bottom: max(96px, calc(env(safe-area-inset-bottom) + 96px));
+  bottom: calc(var(--edge-bottom) + var(--controls-space) + 16px);
   z-index: 9;
   max-width: min(86vw, 380px);
   padding: 10px 16px;
