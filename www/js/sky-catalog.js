@@ -185,25 +185,16 @@ function gauss() {
   return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
 }
 
-/** Puntos del plano galáctico: { ra, dec } dispersos alrededor de b=0. */
+/**
+ * Puntos del plano galáctico: { ra, dec } con longitud uniforme y latitud
+ * galáctica gaussiana simétrica alrededor de b=0 (sin sesgo de hemisferio).
+ */
 export function milkyWayPoints(count, sigmaB = 4.2) {
   const pts = new Array(count);
   for (let i = 0; i < count; i++) {
-    const l = i * (360 / count) + gauss() * 1.5;
-    const b = Math.abs(gauss()) * sigmaB * 0.35 + (Math.random() - 0.5) * sigmaB;
+    const l = (i + Math.random()) * (360 / count);
+    const b = gauss() * sigmaB;
     pts[i] = galacticToEquatorial(l, b);
-  }
-  return pts;
-}
-
-/** Estrellas de fondo aleatorias (uniformes sobre la esfera): { ra, dec }. */
-export function randomSkyPoints(count) {
-  const pts = new Array(count);
-  for (let i = 0; i < count; i++) {
-    const z = Math.random() * 2 - 1;
-    const t = Math.random() * 2 * Math.PI;
-    const r = Math.sqrt(1 - z * z);
-    pts[i] = { ra: Math.atan2(r * Math.sin(t), r * Math.cos(t)) * R2D, dec: Math.asin(z) * R2D };
   }
   return pts;
 }

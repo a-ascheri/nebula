@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import {
   STARS, DEEP_SKY, STAR_NAMES_ES,
   daysFromJ2000, precessTo, equatorialToHorizontal, horizontalToEquatorial,
-  moonPhase, milkyWayPoints, randomSkyPoints, clamp, norm360
+  moonPhase, milkyWayPoints, clamp, norm360
 } from './sky-catalog.js';
 
 // ---------------------------------------------------------------------
@@ -84,7 +84,7 @@ const CARDINALS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE',
 let scene, camera, renderer;
 let astroGroup;          // sprites, trazados y marcas de astros
 let uiGroup;             // anillos de selección / calibración (sobreviven a los refrescos)
-let bgGroup;             // Vía Láctea y estrellas de fondo
+let bgGroup;             // Vía Láctea (plano galáctico real)
 let animating = false;
 let hasFirstReading = false;
 let activeSensorName = '';
@@ -601,7 +601,7 @@ function initThreeJS() {
 }
 
 // ---------------------------------------------------------------------
-// FONDO: VÍA LÁCTEA + ESTRELLAS DE CAMPO
+// FONDO: VÍA LÁCTEA (plano galáctico real, sin estrellas decorativas)
 // ---------------------------------------------------------------------
 function eqToHorizontalOrSkip(p, lat, lon, d, minAlt) {
   const prec = precessTo(d, p.ra, p.dec);
@@ -614,23 +614,19 @@ let bgBuilt = false;
 let bgLayers = null;
 
 /**
- * Capas de fondo. Los puntos (Vía Láctea y estrellas de campo) se generan
- * UNA sola vez; en cada reconstrucción solo se proyectan a alt/az locales.
+ * Capas de fondo: solo la Vía Láctea real (plano galáctico J2000 proyectado
+ * a alt/az locales). Se genera UNA sola vez; en cada reconstrucción solo se
+ * reproyecta. Dos capas suaves (banda + halo) para un efecto difuso.
  */
 function getBgLayers() {
   if (bgLayers) return bgLayers;
-  const tGlow = createCircleTexture('#ffffff', 0.2);
-  const tSoft = createCircleTexture('#ffffff', 0.35);
-  const tDot = createCircleTexture('#ffffff', 0.5);
+  const tGlow = createCircleTexture('#ffffff', 0.18);
+  const tHaze = createCircleTexture('#ffffff', 0.07);
   bgLayers = [
-    { pts: milkyWayPoints(2200), color: '#a8bde0', size: 2.1, opacity: 0.5,
-      tex: tSoft, blending: THREE.AdditiveBlending },
-    { pts: milkyWayPoints(2000, 9), color: '#5f7fae', size: 9, opacity: 0.05,
+    { pts: milkyWayPoints(2200, 4.2), color: '#a8bde0', size: 2.8, opacity: 0.22,
       tex: tGlow, blending: THREE.AdditiveBlending },
-    { pts: randomSkyPoints(900), color: '#e6edfa', size: 1.1, opacity: 0.75,
-      tex: tDot, blending: THREE.NormalBlending },
-    { pts: randomSkyPoints(700), color: '#ffe6c8', size: 0.9, opacity: 0.7,
-      tex: tDot, blending: THREE.NormalBlending }
+    { pts: milkyWayPoints(1800, 10), color: '#5f7fae', size: 13, opacity: 0.035,
+      tex: tHaze, blending: THREE.AdditiveBlending }
   ];
   return bgLayers;
 }

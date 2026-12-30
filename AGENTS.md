@@ -74,7 +74,9 @@ build están en `.gitignore` (no se versionan).
   de cielo profundo (`DEEP_SKY`), nombres en español, y matemática:
   `daysFromJ2000`, `gmstDeg`, `precessTo`, `equatorialToHorizontal`,
   `horizontalToEquatorial`, `galacticToEquatorial`, `milkyWayPoints`,
-  `randomSkyPoints`, `eclipticLongitude`, `moonPhase`. Se recalcula cada minuto
+  `eclipticLongitude`, `moonPhase`. No hay estrellas decorativas aleatorias: el
+  fondo solo dibuja la Vía Láctea real (plano galáctico J2000 proyectado a
+  alt/az local en dos capas suaves). Se recalcula cada minuto
   (`scheduleLocalRefresh`) y la API/JSON cada ~5 min (`scheduleRefresh`).
 - **Sensores (`initSensors`)**: `AbsoluteOrientationSensor` →
   `deviceorientationabsolute` → `deviceorientation`; el cuaternión se pasa a
