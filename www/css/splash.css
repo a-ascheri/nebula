@@ -1,0 +1,98 @@
+/* =====================================================================
+   Nebula — intro / splash web
+   Secuencia: fondo #101010 -> aparece nebulosa + marca + spinner -> fade out.
+   El fondo coincide con el de splash.png para que no se noten tonos distintos.
+   El splash nativo está desactivado: todo se dibuja acá.
+   ===================================================================== */
+
+html.splash-open,
+html.splash-open body {
+  background: #101010;
+}
+
+.app-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(14px, 3.6vh, 30px);
+  padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+  background: #101010;
+  opacity: 1;
+  transition: opacity 0.65s ease;
+}
+
+/* Halo violeta suave detrás de la nebulosa */
+.app-splash::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 40%, rgba(110, 80, 220, 0.16), transparent 58%);
+}
+
+.app-splash.splash-hide {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.splash-nebula {
+  position: relative;
+  width: min(82vw, 46vh, 430px);
+  height: auto;
+  opacity: 0;
+  transform: scale(0.94);
+  transition: opacity 1s ease, transform 1.5s cubic-bezier(0.2, 0.7, 0.25, 1);
+  will-change: opacity, transform;
+  -webkit-user-drag: none;
+}
+
+.app-splash.splash-reveal .splash-nebula {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.splash-brand {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.8s ease 0.25s, transform 0.8s ease 0.25s;
+}
+
+.app-splash.splash-reveal .splash-brand {
+  opacity: 1;
+  transform: none;
+}
+
+.splash-brand .brand {
+  margin-bottom: 0;
+  font-size: clamp(30px, 9vw, 44px);
+}
+
+.splash-brand .spinner {
+  width: 38px;
+  height: 38px;
+}
+
+.splash-brand p {
+  min-height: 21px;
+  font-size: 14px;
+  text-align: center;
+  color: #b9c6dd;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-splash,
+  .splash-nebula,
+  .splash-brand {
+    transition-duration: 0.01ms;
+    transition-delay: 0ms;
+  }
+}

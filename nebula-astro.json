@@ -1,0 +1,80 @@
+{
+  "timestamp": "2026-11-26T19:06:45.332Z",
+  "source": "AstronomyAPI v2",
+  "referenceLocation": {
+    "latitude": 0,
+    "longitude": 0
+  },
+  "bodies": {
+    "Sun": {
+      "name": "Sun",
+      "horizontalGreenwich": {
+        "alt": -17.95,
+        "az": 247.75
+      }
+    },
+    "Moon": {
+      "name": "Moon",
+      "horizontalGreenwich": {
+        "alt": -12.33,
+        "az": 62.24
+      }
+    },
+    "Mercury": {
+      "name": "Mercury",
+      "horizontalGreenwich": {
+        "alt": -36.28,
+        "az": 251.47
+      }
+    },
+    "Venus": {
+      "name": "Venus",
+      "horizontalGreenwich": {
+        "alt": -56.71,
+        "az": 252.93
+      }
+    },
+    "Mars": {
+      "name": "Mars",
+      "horizontalGreenwich": {
+        "alt": -66.54,
+        "az": 54.07
+      }
+    },
+    "Jupiter": {
+      "name": "Jupiter",
+      "horizontalGreenwich": {
+        "alt": -63.11,
+        "az": 58.98
+      }
+    },
+    "Saturn": {
+      "name": "Saturn",
+      "horizontalGreenwich": {
+        "alt": 73.92,
+        "az": 87.02
+      }
+    },
+    "Uranus": {
+      "name": "Uranus",
+      "horizontalGreenwich": {
+        "alt": 19.4,
+        "az": 67.96
+      }
+    },
+    "Neptune": {
+      "name": "Neptune",
+      "horizontalGreenwich": {
+        "alt": 80.29,
+        "az": 93.62
+      }
+    },
+    "Pluto": {
+      "name": "Pluto",
+      "horizontalGreenwich": {
+        "alt": 39.97,
+        "az": 238.64
+      }
+    }
+  }
+}

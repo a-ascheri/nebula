@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#05070d">
+  <title>Nebula</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/splash.css">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="img/icon-192.webp">
+
+  <!-- Import map: resuelve "three" desde el CDN -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+    }
+  }
+  </script>
+</head>
+<body>
+  <!-- Cámara: se muestra detrás del cielo 3D (modo alineación) -->
+  <video id="camera-feed" playsinline muted autoplay aria-hidden="true"></video>
+
+  <!-- Lienzo 3D -->
+  <canvas id="sky"></canvas>
+  <div id="vignette"></div>
+
+  <!-- Indicador informativo superior -->
+  <div id="hud" class="hidden"></div>
+
+  <!-- Intro / splash: negro -> nebulosa + marca + spinner -->
+  <div id="app-splash" class="app-splash" role="status" aria-live="polite">
+    <img class="splash-nebula" src="img/splash.webp" alt="" draggable="false">
+    <div class="splash-brand">
+      <div class="brand">Nebula</div>
+      <div class="spinner"></div>
+      <p id="loading-msg">Buscando tu ubicación…</p>
+    </div>
+  </div>
+
+  <!-- Overlay de error -->
+  <div id="error" class="overlay hidden">
+    <h2>Ocurrió un error</h2>
+    <p id="error-msg"></p>
+    <button id="retry-btn">Reintentar</button>
+  </div>
+
+  <!-- Ajuste fino de rumbo (siempre visible, sobre el menú) -->
+  <div id="fine-adjust-bar">
+    <span id="fine-adjust-label">Ajuste fino</span>
+    <input type="range" id="fine-adjust-slider" min="-180" max="180" step="0.5" value="0">
+    <span id="fine-adjust-value">0°</span>
+  </div>
+
+  <!-- Calibración del rumbo -->
+  <div id="crosshair" class="hidden"></div>
+  <div id="calib-panel" class="panel hidden">
+    <h3>Calibrar rumbo</h3>
+    <p id="calib-msg"></p>
+    <select id="calib-target"></select>
+    <div class="calib-buttons">
+      <button id="calib-set">Calibrar</button>
+      <button id="calib-close">Cerrar</button>
+    </div>
+  </div>
+
+  <!-- Modo apuntar y fijar: mira + botón Calibrar (se muestra tras elegir el astro) -->
+  <div id="calib-aim" class="hidden">
+    <div id="calib-aim-crosshair"></div>
+    <button id="calib-aim-btn">Calibrar</button>
+  </div>
+
+  <!-- Ficha del astro seleccionado -->
+  <div id="info-card" class="panel hidden">
+    <button id="info-close" aria-label="Cerrar">✕</button>
+    <div class="info-head">
+      <span id="info-dot"></span>
+      <div>
+        <h3 id="info-name"></h3>
+        <span id="info-type"></span>
+      </div>
+    </div>
+    <div id="info-grid"></div>
+    <p id="info-note" class="hidden"></p>
+  </div>
+
+  <!-- Lista de astros -->
+  <div id="list-sheet" class="panel hidden">
+    <div class="list-head">
+      <h3>Astros en el cielo</h3>
+      <button id="list-close">Cerrar</button>
+    </div>
+    <div id="list-body"></div>
+  </div>
+
+  <!-- Toasts -->
+  <div id="toast" class="panel hidden"></div>
+
+  <!-- Controles: zoom y opciones -->
+  <div id="zoom-pad" class="hidden">
+    <button id="btn-zoom-in" aria-label="Acercar">+</button>
+    <button id="btn-zoom-reset" aria-label="Restablecer zoom">×1.0</button>
+    <button id="btn-zoom-out" aria-label="Alejar">−</button>
+  </div>
+
+  <div id="chip-bar" class="hidden">
+    <button id="btn-trails" class="chip active">Trazado</button>
+    <button id="btn-below" class="chip">Bajo horizonte</button>
+    <button id="btn-list" class="chip">Astros</button>
+    <button id="btn-calibrate" class="chip">Calibrar</button>
+    <button id="btn-camera" class="chip">Cámara</button>
+    <button id="btn-night" class="chip">Luz roja</button>
+  </div>
+
+  <script src="js/splash.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

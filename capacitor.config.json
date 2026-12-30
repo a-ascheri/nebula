@@ -1,0 +1,13 @@
+{
+  "appId": "com.nebula",
+  "appName": "Nebula",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
+}
