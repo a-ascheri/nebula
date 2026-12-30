@@ -57,15 +57,19 @@ build están en `.gitignore` (no se versionan).
   (`requestPermissions` + `getCurrentPosition`) y fallback a
   `navigator.geolocation`; siempre con timeouts.
 - **Datos del cielo (`fetchAstros(lat, lon)`)**:
-  1. Caché en memoria 5 min y caché offline en `localStorage` (`nebula.lastSky`,
-     válida 1 h y para coordenadas cercanas).
+  1. Caché en memoria 5 min y un respaldo provisorio en `localStorage`
+     (`nebula.lastSky`, válido 1 h y para coordenadas cercanas) que se usa si
+     todo lo demás falla. Guardar el último cielo como base para recalibrar sin
+     conexión es una idea a futuro, no un requisito actual.
   2. `fetchFromGitHubJSON()`: lee `nebula-astro.json` desde
      `raw.githubusercontent.com/a-ascheri/nebula/refs/heads/main/` (cache 5 min)
      y convierte RA/Dec a alt/az local con `equatorialToHorizontal` según
      lat/lon y hora actual. Es la fuente principal.
-  3. Fallback: AstronomyAPI directa con `APP_ID` / `APP_SECRET`. Ojo: esas
-     variables **no están declaradas** en `app.js`; si el JSON de GitHub falla,
-     el fallback lanza error hasta configurarlas.
+  3. Fallback: AstronomyAPI directa con `APP_ID` / `APP_SECRET`. Esas variables
+     **no están definidas en el cliente a propósito**: las credenciales viven
+     solo en GitHub Secrets del workflow para no exponerlas en un repo público.
+     No agregarlas a `app.js`; si el JSON de GitHub falla, el camino de API
+     directa queda inerte y la app muestra error (o usa el respaldo local).
 - **Catálogo local (`sky-catalog.js`)**: estrellas brillantes (`STARS`), objetos
   de cielo profundo (`DEEP_SKY`), nombres en español, y matemática:
   `daysFromJ2000`, `gmstDeg`, `precessTo`, `equatorialToHorizontal`,
