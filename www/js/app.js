@@ -10,8 +10,11 @@ import * as THREE from 'three';
 import {
   STARS, DEEP_SKY, STAR_NAMES_ES,
   daysFromJ2000, precessTo, equatorialToHorizontal, horizontalToEquatorial,
-  moonPhase, milkyWayPoints, clamp, norm360
+  moonPhase, milkyWayPoints, clamp, norm360,
+  HIP_CATALOG, getHipStar, hipPairToLocal, hipToLocal
 } from './sky-catalog.js';
+import { CONSTELLATIONS, HIP_NAMES } from './constellations.js';
+import { issTopocentric } from './sgp4.js';
 
 // ---------------------------------------------------------------------
 // BRIDGE NATIVO
@@ -72,7 +75,7 @@ const DSO_INFO = Object.fromEntries(DEEP_SKY.map((s) => [s.id, s]));
 const BODY_NAMES_ES = {
   Sun: 'Sol', Moon: 'Luna', Mercury: 'Mercurio', Venus: 'Venus', Mars: 'Marte',
   Jupiter: 'Júpiter', Saturn: 'Saturno', Uranus: 'Urano', Neptune: 'Neptuno',
-  Pluto: 'Plutón', ...STAR_NAMES_ES, ...DSO_NAMES_ES
+  Pluto: 'Plutón', ISS: 'ISS (Estación Espacial)', ...STAR_NAMES_ES, ...DSO_NAMES_ES
 };
 
 const CARDINALS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE',
@@ -129,6 +132,15 @@ let moonSprite = null;      // sprite de la Luna (para dibujar la fase)
 let selectedRing = null;    // anillo del astro elegido
 let calibRing = null;       // anillo del objetivo de calibración
 
+// Constelaciones
+let constGroup = null;          // grupo Three.js para líneas + etiquetas
+let showConstellations = false; // chip Constelaciones
+
+// ISS
+let issGroup = null;            // grupo Three.js para ISS (sprite + flecha)
+let issTle = null;              // { tleLine1, tleLine2, epoch } desde nebula-astro.json
+let showIss = true;             // siempre visible si está sobre horizonte
+
 let apiCache = null;
 
 // ---------------------------------------------------------------------
@@ -143,6 +155,8 @@ const btnZoomIn = $('btn-zoom-in'), btnZoomOut = $('btn-zoom-out'), btnZoomReset
 const btnTrails = $('btn-trails'), btnBelow = $('btn-below');
 const btnCamera = $('btn-camera'), cameraFeedEl = $('camera-feed');
 const btnCalibrate = $('btn-calibrate'), btnList = $('btn-list');
+const btnConstellations = $('btn-constellations');
+const btnIss = $('btn-iss');
 const crosshairEl = $('crosshair'), calibPanelEl = $('calib-panel');
 const calibTargetEl = $('calib-target'), calibMsgEl = $('calib-msg'), calibWarnEl = $('calib-warn');
 const calibReadoutEl = $('calib-readout');
@@ -539,6 +553,7 @@ function disposeGroupChildren(group) {
 function bodyType(name) {
   if (name === 'Sun') return 'sun';
   if (name === 'Moon') return 'moon';
+  if (name === 'ISS') return 'satellite';
   if (STAR_IDS.has(name)) return 'star';
   if (DSO_IDS.has(name)) return 'dso';
   return 'planet';
@@ -546,7 +561,7 @@ function bodyType(name) {
 
 const TYPE_LABEL_ES = {
   sun: 'Nuestra estrella', moon: 'Satélite natural',
-  planet: 'Planeta', star: 'Estrella', dso: 'Cielo profundo'
+  planet: 'Planeta', star: 'Estrella', dso: 'Cielo profundo', satellite: 'Satélite artificial'
 };
 
 function displayName(body) {
@@ -555,6 +570,7 @@ function displayName(body) {
 
 function bodyColor(body) {
   if (body.color) return body.color;
+  if (body.name === 'ISS') return '#ffd84a';
   return BODY_COLORS[body.name] || STAR_INFO[body.name]?.col || DSO_INFO[body.name]?.col || DEFAULT_COLOR;
 }
 
@@ -747,6 +763,9 @@ function refreshLocalSky(moveSprites = true) {
     }
     updateSpriteScales();
   }
+  // Actualizar constelaciones e ISS cada minuto
+  if (showConstellations) createConstellationObjects(lastCoords.lat, lastCoords.lon, now);
+  if (showIss && issTle) createIssObjects(lastCoords.lat, lastCoords.lon, now);
   if (calibActive) updateCalibTargetRing();
 }
 
@@ -925,6 +944,18 @@ function initControls() {
   btnListClose.addEventListener('click', () => listSheetEl.classList.add('hidden'));
   listSearchEl.addEventListener('input', renderListSheet);
 
+  btnConstellations.addEventListener('click', () => {
+    showConstellations = !showConstellations;
+    btnConstellations.classList.toggle('active', showConstellations);
+    redrawConstellations();
+  });
+
+  btnIss.addEventListener('click', () => {
+    showIss = !showIss;
+    btnIss.classList.toggle('active', showIss);
+    redrawIss();
+  });
+
   // Selección con toque (área de toque generosa alrededor del astro)
   let pointerDown = null;
   let lastTapTime = 0;
@@ -993,6 +1024,133 @@ function initControls() {
 
 function redrawAstros() {
   if (lastCoords) createAstroObjects(currentAstros, lastCoords.lat);
+}
+
+// ---------------------------------------------------------------------
+// CONSTELACIONES
+// ---------------------------------------------------------------------
+function createConstellationObjects(lat, lon, ms) {
+  if (!constGroup) {
+    constGroup = new THREE.Group();
+    scene.add(constGroup);
+  }
+  disposeGroupChildren(constGroup);
+  if (!showConstellations) return;
+
+  const d = daysFromJ2000(ms);
+  const lineMaterial = new THREE.LineBasicMaterial({
+    color: 0x4a6fa5,
+    transparent: true,
+    opacity: 0.55,
+    depthTest: false
+  });
+
+  CONSTELLATIONS.forEach((c) => {
+    const lines = [];
+    c.lines.forEach(([hip1, hip2]) => {
+      const local = hipPairToLocal(hip1, hip2, lat, lon, ms);
+      if (!local) return;
+      const { p1, p2 } = local;
+      // Solo dibujar si ambos puntos están sobre el horizonte (o showBelow)
+      if (!showBelow && (p1.alt < 0 || p2.alt < 0)) return;
+      const v1 = sphericalToCartesian(p1.alt, p1.az);
+      const v2 = sphericalToCartesian(p2.alt, p2.az);
+      lines.push(v1, v2);
+    });
+    if (lines.length >= 2) {
+      const geom = new THREE.BufferGeometry().setFromPoints(lines);
+      const line = new THREE.LineSegments(geom, lineMaterial);
+      constGroup.add(line);
+    }
+    // Etiqueta centrada (promedio de vértices sobre horizonte)
+    const labelHips = c.lines.flat().filter((hip) => {
+      const h = hipToLocal(hip, lat, lon, ms);
+      return h && (showBelow || h.alt >= 0);
+    });
+    if (labelHips.length >= 2) {
+      let sumX = 0, sumY = 0, sumZ = 0;
+      labelHips.forEach((hip) => {
+        const h = hipToLocal(hip, lat, lon, ms);
+        const v = sphericalToCartesian(h.alt, h.az);
+        sumX += v.x; sumY += v.y; sumZ += v.z;
+      });
+      const cx = sumX / labelHips.length;
+      const cy = sumY / labelHips.length;
+      const cz = sumZ / labelHips.length;
+      const label = createTextSprite(c.nameEs, '#7aa3d8', 13);
+      label.position.set(cx, cy, cz);
+      label.userData.anchor = null;
+      constGroup.add(label);
+    }
+  });
+}
+
+function redrawConstellations() {
+  if (!lastCoords) return;
+  createConstellationObjects(lastCoords.lat, lastCoords.lon, Date.now());
+}
+
+// ---------------------------------------------------------------------
+// ISS
+// ---------------------------------------------------------------------
+function createIssObjects(lat, lon, ms) {
+  if (!issGroup) {
+    issGroup = new THREE.Group();
+    scene.add(issGroup);
+  }
+  disposeGroupChildren(issGroup);
+  if (!showIss || !issTle) return;
+
+  const now = new Date(ms);
+  const pos = issTopocentric(issTle.tleLine1, issTle.tleLine2, lat, lon, now);
+  if (pos.alt < 0) return; // solo si está sobre el horizonte
+
+  // Sprite de la ISS
+  const issSize = 18;
+  const issMat = new THREE.SpriteMaterial({
+    map: createIssTexture(),
+    transparent: true,
+    depthTest: false,
+    opacity: 0.95,
+    sizeAttenuation: true
+  });
+  const issSprite = new THREE.Sprite(issMat);
+  issSprite.scale.set(issSize, issSize, 1);
+  issSprite.position.copy(sphericalToCartesian(pos.alt, pos.az));
+  issSprite.userData.isIss = true;
+  issGroup.add(issSprite);
+
+  // Etiqueta
+  const label = createTextSprite('ISS', '#ffd84a', 12);
+  label.position.copy(sphericalToCartesian(pos.alt, pos.az));
+  label.userData.anchor = issSprite.position.clone();
+  label.userData.dotHalf = issSize / 2;
+  label.userData.isLabel = true;
+  issGroup.add(label);
+
+  // Señalador (si está fuera de vista, se maneja en updateAstroPointer)
+  // Aquí solo creamos el objeto; el puntero genérico lo usará si selectedName === 'ISS'
+}
+
+function redrawIss() {
+  if (!lastCoords) return;
+  createIssObjects(lastCoords.lat, lastCoords.lon, Date.now());
+}
+
+/** Textura simple para la ISS (rectángulo con paneles solares). */
+function createIssTexture() {
+  const size = 128;
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const ctx = c.getContext('2d');
+  // Cuerpo central
+  ctx.fillStyle = '#e0e0e0';
+  ctx.fillRect(size * 0.3, size * 0.4, size * 0.4, size * 0.2);
+  // Paneles solares
+  ctx.fillStyle = '#2a4a7a';
+  ctx.fillRect(size * 0.05, size * 0.45, size * 0.25, size * 0.1);
+  ctx.fillRect(size * 0.7, size * 0.45, size * 0.25, size * 0.1);
+  return new THREE.CanvasTexture(c);
 }
 
 // ---------------------------------------------------------------------
@@ -1633,7 +1791,9 @@ const OFFLINE_KEY = 'nebula.lastSky';
 
 function saveOfflineCache(astros, lat, lon) {
   try {
-    localStorage.setItem(OFFLINE_KEY, JSON.stringify({ ts: Date.now(), lat, lon, astros }));
+    localStorage.setItem(OFFLINE_KEY, JSON.stringify({
+      ts: Date.now(), lat, lon, astros, iss: issTle
+    }));
   } catch (e) { /* sin almacenamiento */ }
 }
 
@@ -1643,6 +1803,8 @@ function loadOfflineCache(lat, lon) {
     if (!o || !Array.isArray(o.astros)) return null;
     if (Date.now() - o.ts > 60 * 60 * 1000) return null;              // más de 1 h
     if (Math.abs(o.lat - lat) > 0.5 || Math.abs(o.lon - lon) > 0.5) return null;
+    // Restaurar ISS TLE del caché offline
+    if (o.iss) issTle = o.iss;
     return o;
   } catch (e) { return null; }
 }
@@ -1665,13 +1827,18 @@ async function fetchAstros(lat, lon) {
   }
 
   // 1) Intentar leer del JSON de GitHub (datos precalculados cada 10 min)
-  let astros = null;
+  let result = null;
   try {
-    astros = await fetchFromGitHubJSON(lat, lon);
-    if (astros && astros.length) {
-      apiCache = { key, timestamp: Date.now(), astros };
-      saveOfflineCache(astros, lat, lon);
-      return astros;
+    result = await fetchFromGitHubJSON(lat, lon);
+    if (result && result.astros && result.astros.length) {
+      // Guardar TLE de ISS si viene en el JSON
+      if (result.iss) {
+        issTle = result.iss;
+        try { localStorage.setItem('nebula.iss', JSON.stringify(issTle)); } catch (_) {}
+      }
+      apiCache = { key, timestamp: Date.now(), astros: result.astros };
+      saveOfflineCache(result.astros, lat, lon);
+      return result.astros;
     }
   } catch (e) {
     console.warn('GitHub JSON no disponible, probando API directa:', e.message);
@@ -1742,7 +1909,9 @@ async function fetchAstros(lat, lon) {
   return astros;
 }
 
-/** Lee nebula-astro.json desde GitHub Raw y convierte RA/Dec -> alt/az local */
+/** Lee nebula-astro.json desde GitHub Raw y convierte RA/Dec -> alt/az local.
+ * Devuelve { astros: [...], iss: {...} | null }.
+ */
 async function fetchFromGitHubJSON(lat, lon) {
   if (!GITHUB_RAW_URL || GITHUB_RAW_URL.includes('TU_USUARIO')) {
     throw new Error('GITHUB_RAW_URL no configurada');
@@ -1764,9 +1933,11 @@ async function fetchFromGitHubJSON(lat, lon) {
 
 let githubCache = null;
 
-/** Convierte los datos ecuatoriales del JSON a alt/az local */
+/** Convierte los datos ecuatoriales del JSON a alt/az local.
+ * Devuelve { astros: [...], iss: { tleLine1, tleLine2, epoch } | null }.
+ */
 function convertEphemerisToLocal(data, lat, lon) {
-  if (!data?.bodies) return null;
+  if (!data?.bodies) return { astros: null, iss: null };
 
   const now = Date.now();
   const d = daysFromJ2000(now);
@@ -1804,7 +1975,10 @@ function convertEphemerisToLocal(data, lat, lon) {
     }
   }
 
-  return out.length ? out : null;
+  return {
+    astros: out.length ? out : null,
+    iss: data.iss || null
+  };
 }
 
 // ---------------------------------------------------------------------
@@ -1957,7 +2131,7 @@ function startDeviceOrientation(eventName) {
 // ---------------------------------------------------------------------
 // SELECCIÓN, FICHA Y LISTA DE ASTROS
 // ---------------------------------------------------------------------
-const TAG_ES = { sun: 'Sol', moon: 'Satélite', planet: 'Planeta', star: 'Estrella', dso: 'C. prof.' };
+const TAG_ES = { sun: 'Sol', moon: 'Satélite', planet: 'Planeta', star: 'Estrella', dso: 'C. prof.', satellite: 'Satélite' };
 
 /** Astro más cercano al toque (proyección en pantalla, radio ~38 px). */
 function pickAstroAt(px, py) {
@@ -1979,6 +2153,31 @@ function pickAstroAt(px, py) {
     const sy = ((1 - v.y) / 2) * h;
     const d = Math.hypot(sx - px, sy - py);
     if (d < bestD) { bestD = d; best = a; }
+  }
+  // También comprobar ISS si está visible y sobre el horizonte
+  if (showIss && issTle && issGroup && issGroup.visible) {
+    const issSprite = issGroup.children.find((c) => c.isSprite && c.userData.isIss);
+    if (issSprite) {
+      v.copy(issSprite.position);
+      dirTmp.copy(v).sub(camera.position);
+      if (dirTmp.dot(fwd) > 0) {
+        v.project(camera);
+        if (v.x >= -1.15 && v.x <= 1.15 && v.y >= -1.15 && v.y <= 1.15) {
+          const sx = ((v.x + 1) / 2) * w;
+          const sy = ((1 - v.y) / 2) * h;
+          const d = Math.hypot(sx - px, sy - py);
+          if (d < bestD) {
+            bestD = d;
+            best = { name: 'ISS', type: 'satellite', altitude: issSprite.position.clone().applyQuaternion(camera.quaternion.clone().invert()), azimuth: 0 };
+            // Calcular alt/az reales
+            const now = Date.now();
+            const pos = issTopocentric(issTle.tleLine1, issTle.tleLine2, lastCoords.lat, lastCoords.lon, new Date(now));
+            best.altitude = pos.alt;
+            best.azimuth = pos.az;
+          }
+        }
+      }
+    }
   }
   return best;
 }
@@ -2022,11 +2221,23 @@ function showInfoCard(a) {
   infoNameEl.textContent = displayName(a);
   infoTypeEl.textContent = TYPE_LABEL_ES[a.type] || '';
 
-  infoGridEl.innerHTML =
-    infoCell('Altitud', `${a.altitude >= 0 ? '+' : '−'}${Math.abs(a.altitude).toFixed(0)}°`) +
-    infoCell('Azimut', `${a.azimuth.toFixed(0)}° ${cardinalOf(a.azimuth)}`) +
-    infoCell('Magnitud', magText(a)) +
-    infoCell('Distancia', distText(a));
+  if (a.name === 'ISS') {
+    // ISS: calcular distancia y velocidad
+    const rangeKm = Math.round(Math.sqrt(
+      Math.pow(6371 + 408, 2) - Math.pow(6371 * Math.cos(a.altitude * Math.PI / 180), 2)
+    ) - 6371 * Math.sin(a.altitude * Math.PI / 180));
+    infoGridEl.innerHTML =
+      infoCell('Altitud', `${a.altitude >= 0 ? '+' : '−'}${Math.abs(a.altitude).toFixed(0)}°`) +
+      infoCell('Azimut', `${a.azimuth.toFixed(0)}° ${cardinalOf(a.azimuth)}`) +
+      infoCell('Distancia', `${rangeKm} km`) +
+      infoCell('Velocidad', '~7.66 km/s');
+  } else {
+    infoGridEl.innerHTML =
+      infoCell('Altitud', `${a.altitude >= 0 ? '+' : '−'}${Math.abs(a.altitude).toFixed(0)}°`) +
+      infoCell('Azimut', `${a.azimuth.toFixed(0)}° ${cardinalOf(a.azimuth)}`) +
+      infoCell('Magnitud', magText(a)) +
+      infoCell('Distancia', distText(a));
+  }
 
   let note = '';
   if (a.altitude < 0) {
@@ -2041,6 +2252,8 @@ function showInfoCard(a) {
     note = 'Objeto difuso: se observa mejor con binoculares o telescopio.';
   } else if (a.type === 'sun') {
     note = '⚠ Nunca mires directamente al Sol: esta ficha es solo de consulta.';
+  } else if (a.name === 'ISS') {
+    note = 'Estación Espacial Internacional. Orbita a ~408 km. Visible al amanecer/atardecer.';
   }
   infoNoteEl.textContent = note;
   infoNoteEl.classList.toggle('hidden', !note);
@@ -2063,6 +2276,18 @@ function renderListSheet() {
       normalizeSearch(displayName(a)).includes(q) ||
       normalizeSearch(a.name).includes(q));
 
+  // Añadir ISS si está visible y sobre el horizonte
+  if (showIss && issTle) {
+    const now = Date.now();
+    const pos = issTopocentric(issTle.tleLine1, issTle.tleLine2, lastCoords.lat, lastCoords.lon, new Date(now));
+    if (pos.alt >= 0) {
+      const issObj = { name: 'ISS', type: 'satellite', altitude: pos.alt, azimuth: pos.az };
+      if (!q || normalizeSearch('ISS').includes(q) || normalizeSearch('Estación').includes(q)) {
+        sorted.push(issObj);
+      }
+    }
+  }
+
   listBodyEl.innerHTML = '';
   if (!sorted.length) {
     const empty = document.createElement('div');
@@ -2078,7 +2303,7 @@ function renderListSheet() {
     b.innerHTML =
       `<span class="li-dot" style="background:${bodyColor(a)}"></span>` +
       `<span class="li-name">${displayName(a)}</span>` +
-      `<span class="li-tag">${TAG_ES[a.type]}</span>` +
+      `<span class="li-tag">${TAG_ES[a.type] || a.type}</span>` +
       `<span class="li-alt">${a.altitude.toFixed(0)}° · ${cardinalOf(a.azimuth)}</span>`;
     b.addEventListener('click', () => {
       listSheetEl.classList.add('hidden');
@@ -2108,7 +2333,15 @@ function updateAstroPointer() {
     hideAstroPointer();
     return;
   }
-  const a = currentAstros.find((x) => x.name === selectedName);
+  // Buscar en currentAstros o ISS
+  let a = currentAstros.find((x) => x.name === selectedName);
+  if (!a && selectedName === 'ISS' && showIss && issTle) {
+    const now = Date.now();
+    const pos = issTopocentric(issTle.tleLine1, issTle.tleLine2, lastCoords.lat, lastCoords.lon, new Date(now));
+    if (pos.alt >= 0) {
+      a = { name: 'ISS', type: 'satellite', altitude: pos.alt, azimuth: pos.az };
+    }
+  }
   if (!a) {
     hideAstroPointer();
     return;
@@ -2167,6 +2400,8 @@ function updateAstroPointer() {
 const camRight = new THREE.Vector3();
 const camUp = new THREE.Vector3();
 
+let lastIssUpdate = 0;
+
 function animate() {
   requestAnimationFrame(animate);
 
@@ -2181,6 +2416,27 @@ function animate() {
     camUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
     const d = moonSprite.userData.sunDir;
     moonSprite.material.rotation = Math.atan2(d.dot(camUp), d.dot(camRight));
+  }
+
+  // Actualizar ISS cada 2 segundos (se mueve ~0.5°/seg)
+  const now = performance.now();
+  if (showIss && issTle && issGroup && now - lastIssUpdate > 2000) {
+    lastIssUpdate = now;
+    const pos = issTopocentric(issTle.tleLine1, issTle.tleLine2, lastCoords.lat, lastCoords.lon, new Date());
+    if (pos.alt >= 0) {
+      const newPos = sphericalToCartesian(pos.alt, pos.az);
+      issGroup.children.forEach((child) => {
+        if (child.isSprite && child.userData.isIss) child.position.copy(newPos);
+        if (child.userData.isLabel) {
+          child.position.copy(newPos);
+          child.userData.anchor.copy(newPos);
+        }
+      });
+    } else {
+      // ISS se puso bajo el horizonte: ocultar grupo
+      issGroup.visible = false;
+    }
+    issGroup.visible = pos.alt >= 0;
   }
 
   if (calibActive) calibTick();
@@ -2202,6 +2458,9 @@ function scheduleRefresh() {
       const apiAstros = await fetchAstros(lastCoords.lat, lastCoords.lon);
       currentAstros = [...apiAstros, ...currentAstros.filter((a) => a.local)];
       createAstroObjects(currentAstros, lastCoords.lat);
+      // Actualizar ISS y constelaciones tras refrescar efemérides
+      if (showConstellations) createConstellationObjects(lastCoords.lat, lastCoords.lon, Date.now());
+      if (showIss && issTle) createIssObjects(lastCoords.lat, lastCoords.lon, Date.now());
       updateHud();
     } catch (e) {
       console.warn('No se pudo actualizar:', e);
@@ -2247,6 +2506,23 @@ async function main() {
     currentAstros = [...apiAstros, ...computeLocalSky(lastCoords.lat, lastCoords.lon, Date.now())];
     createAstroObjects(currentAstros, lastCoords.lat);
     buildSkyBackground();
+
+    // Cargar TLE de ISS desde el JSON de efemérides (si está disponible)
+    if (apiAstros && apiAstros.iss) {
+      issTle = apiAstros.iss;
+      // Guardar en localStorage como respaldo
+      try { localStorage.setItem('nebula.iss', JSON.stringify(issTle)); } catch (_) {}
+    } else {
+      // Intentar recuperar de localStorage
+      try {
+        const saved = localStorage.getItem('nebula.iss');
+        if (saved) issTle = JSON.parse(saved);
+      } catch (_) {}
+    }
+
+    // Crear constelaciones e ISS iniciales
+    if (showConstellations) createConstellationObjects(lastCoords.lat, lastCoords.lon, Date.now());
+    if (showIss && issTle) createIssObjects(lastCoords.lat, lastCoords.lon, Date.now());
 
     setLoadingMsg('Iniciando sensores…');
     sensorIsAbsolute = false;

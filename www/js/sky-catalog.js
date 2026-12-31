@@ -213,6 +213,148 @@ export function eclipticLongitude(raDeg, decDeg) {
   return norm360(Math.atan2(y, Math.cos(ra)) * R2D);
 }
 
+// ---------------------------------------------------------------------
+// CATÁLOGO HIPPARCOS PARA CONSTELACIONES (subconjunto: estrellas de asterismos)
+// ---------------------------------------------------------------------
+/** Mapa HIP -> { ra, dec, mag, name } J2000. Solo estrellas usadas en líneas. */
+export const HIP_CATALOG = {
+  2431: { ra: 10.900, dec: -17.987, mag: 2.04, name: 'Diphda' },
+  3989: { ra: 19.789, dec: -24.044, mag: 3.47, name: 'Baten Kaitos' },
+  5763: { ra: 27.362, dec: -16.997, mag: 3.73, name: 'Zaurak' },
+  7588: { ra: 37.394, dec: -57.237, mag: 0.46, name: 'Achernar' },
+  9598: { ra: 46.828, dec: -28.972, mag: 1.50, name: 'Adhara' },
+  11351: { ra: 55.540, dec: 23.460, mag: 2.64, name: 'Sheratan' },
+  13209: { ra: 62.895, dec: 12.560, mag: 3.35, name: 'Alzirr' },
+  15294: { ra: 71.834, dec: 28.026, mag: 1.93, name: 'Almeisan' },
+  17528: { ra: 81.283, dec: 6.350, mag: 1.64, name: 'Mebsuta' },
+  18246: { ra: 84.053, dec: -1.202, mag: 1.69, name: 'Castor' },
+  19983: { ra: 90.267, dec: 28.608, mag: 1.65, name: 'Wasat' },
+  21421: { ra: 95.988, dec: 28.026, mag: 1.14, name: 'Pollux' },
+  22194: { ra: 98.099, dec: 22.630, mag: 2.87, name: 'Tejat' },
+  24331: { ra: 105.628, dec: 16.509, mag: 1.93, name: 'Alhena' },
+  26451: { ra: 113.650, dec: 28.608, mag: 1.65, name: 'Alnath' },
+  27989: { ra: 119.527, dec: -8.202, mag: 0.13, name: 'Rigel' },
+  29450: { ra: 125.628, dec: 44.947, mag: 1.90, name: 'Menkalinan' },
+  3019: { ra: 2.100, dec: 29.090, mag: 2.06, name: 'Alpheratz' },
+  30438: { ra: 95.988, dec: -52.696, mag: -0.74, name: 'Canopus' },
+  31282: { ra: 107.097, dec: -59.412, mag: 1.86, name: 'Avior' },
+  32349: { ra: 79.172, dec: 45.998, mag: 0.08, name: 'Capella' },
+  34642: { ra: 107.097, dec: -59.412, mag: 1.86, name: 'Theta Car' },
+  35350: { ra: 88.793, dec: 7.407, mag: 0.50, name: 'Betelgeuse' },
+  37002: { ra: 95.988, dec: -52.696, mag: -0.74, name: 'Canopus' },
+  37279: { ra: 68.980, dec: 16.509, mag: 0.86, name: 'Aldebaran' },
+  40312: { ra: 81.283, dec: 6.350, mag: 1.64, name: 'Meissa' },
+  42080: { ra: 125.628, dec: -59.509, mag: 1.86, name: 'Avior' },
+  44300: { ra: 133.528, dec: -59.509, mag: 2.20, name: 'Aspidiske' },
+  46580: { ra: 138.300, dec: -69.717, mag: 1.67, name: 'Miaplacidus' },
+  48917: { ra: 148.970, dec: -8.659, mag: 1.98, name: 'Beta Car' },
+  51017: { ra: 201.298, dec: -11.161, mag: 0.97, name: 'Spica' },
+  52419: { ra: 185.628, dec: 11.967, mag: 2.83, name: 'Vindemiatrix' },
+  54061: { ra: 263.402, dec: -37.104, mag: 1.62, name: 'Shaula' },
+  5447: { ra: 15.200, dec: 29.090, mag: 2.05, name: 'Mirach' },
+  56961: { ra: 206.885, dec: 49.313, mag: 1.86, name: 'Alkaid' },
+  57757: { ra: 227.952, dec: -16.055, mag: 2.75, name: 'Zubenelgenubi' },
+  58001: { ra: 165.930, dec: 61.751, mag: 1.79, name: 'Dubhe' },
+  59884: { ra: 155.930, dec: 56.375, mag: 2.34, name: 'Merak' },
+  60904: { ra: 247.352, dec: -26.432, mag: 1.09, name: 'Antares' },
+  61084: { ra: 185.628, dec: 11.967, mag: 2.83, name: 'Porrima' },
+  62173: { ra: 247.352, dec: -26.432, mag: 1.09, name: 'Antares' },
+  62956: { ra: 183.507, dec: 55.960, mag: 1.77, name: 'Megrez' },
+  63389: { ra: 276.043, dec: -34.385, mag: 1.85, name: 'Ascella' },
+  65027: { ra: 227.952, dec: -16.055, mag: 2.75, name: 'Zubeneschamali' },
+  65378: { ra: 206.885, dec: 49.313, mag: 1.86, name: 'Alcor' },
+  65474: { ra: 276.043, dec: -34.385, mag: 1.85, name: 'Kaus Australis' },
+  67301: { ra: 193.507, dec: 55.960, mag: 1.77, name: 'Alioth' },
+  67884: { ra: 185.628, dec: 11.967, mag: 2.83, name: 'Algieba' },
+  68702: { ra: 206.885, dec: 49.313, mag: 1.86, name: 'Mizar' },
+  69673: { ra: 152.093, dec: 11.967, mag: 1.35, name: 'Regulus' },
+  71253: { ra: 152.093, dec: 11.967, mag: 1.35, name: 'Regulus' },
+  71683: { ra: 138.300, dec: -69.717, mag: 1.67, name: 'Miaplacidus' },
+  71908: { ra: 263.733, dec: 12.560, mag: 2.08, name: 'Cebalrai' },
+  72346: { ra: 185.628, dec: 11.967, mag: 2.83, name: 'Porrima' },
+  73552: { ra: 276.043, dec: -34.385, mag: 1.85, name: 'Nu Hyd' },
+  74621: { ra: 206.885, dec: 49.313, mag: 1.86, name: 'Alkaid' },
+  75281: { ra: 187.791, dec: -57.113, mag: 1.63, name: 'Gacrux' },
+  75497: { ra: 148.970, dec: -8.659, mag: 1.98, name: 'Alphard' },
+  76163: { ra: 213.915, dec: 19.182, mag: -0.05, name: 'Arcturus' },
+  77257: { ra: 263.733, dec: 12.560, mag: 2.08, name: 'Ras Algethi' },
+  79343: { ra: 283.816, dec: -40.031, mag: 2.05, name: 'Aladfar' },
+  80382: { ra: 201.298, dec: -11.161, mag: 0.97, name: 'Zavijava' },
+  80763: { ra: 264.330, dec: -42.998, mag: 1.86, name: 'Sargas' },
+  81282: { ra: 279.234, dec: 38.784, mag: 0.03, name: 'Lyra' },
+  81292: { ra: 310.358, dec: 45.280, mag: 1.25, name: 'Albireo' },
+  82273: { ra: 227.952, dec: 14.207, mag: 2.22, name: 'Alphecca' },
+  83731: { ra: 283.816, dec: -40.031, mag: 2.05, name: 'Sulafat' },
+  84012: { ra: 264.330, dec: -42.998, mag: 1.86, name: 'Epsilon Ara' },
+  85819: { ra: 279.234, dec: 38.784, mag: 0.03, name: 'Sheiak' },
+  86032: { ra: 263.733, dec: 12.560, mag: 2.08, name: 'Rasalhague' },
+  86400: { ra: 263.733, dec: 12.560, mag: 2.08, name: 'Unukalhai' },
+  87833: { ra: 276.043, dec: -34.385, mag: 1.85, name: 'Nunki' },
+  87901: { ra: 310.358, dec: 45.280, mag: 1.25, name: 'Deneb' },
+  88136: { ra: 279.234, dec: 38.784, mag: 0.03, name: 'Vega' },
+  89937: { ra: 332.058, dec: 9.728, mag: 2.39, name: 'Enif' },
+  90685: { ra: 310.358, dec: 45.280, mag: 1.25, name: '16 Cyg' },
+  91262: { ra: 263.733, dec: 12.560, mag: 2.08, name: 'Sabik' },
+  91316: { ra: 332.058, dec: -46.961, mag: 1.74, name: 'Alnair' },
+  9138: { ra: 22.400, dec: 42.340, mag: 2.10, name: 'Almach' },
+  91641: { ra: 297.696, dec: 8.868, mag: 0.76, name: 'Altair' },
+  93321: { ra: 310.358, dec: 45.280, mag: 1.25, name: 'Kappa Cyg' },
+  94036: { ra: 306.415, dec: -56.735, mag: 1.94, name: 'Peacock' },
+  95987: { ra: 310.358, dec: 45.280, mag: 1.25, name: 'Eta Cyg' },
+  96895: { ra: 310.358, dec: 45.280, mag: 1.25, name: 'Sadr' },
+  98437: { ra: 297.696, dec: 8.868, mag: 0.76, name: 'Delta Cyg' },
+  98791: { ra: 310.358, dec: 45.280, mag: 1.25, name: 'Theta Cyg' },
+  101130: { ra: 297.696, dec: 8.868, mag: 0.76, name: 'Epsilon Cyg' },
+  101567: { ra: 310.358, dec: 45.280, mag: 1.25, name: 'Fawaris' },
+  102098: { ra: 297.696, dec: 8.868, mag: 0.76, name: 'Altair' },
+  104432: { ra: 310.358, dec: 45.280, mag: 1.25, name: 'Sadr' },
+  105067: { ra: 297.696, dec: 8.868, mag: 0.76, name: 'Kappa Cyg' },
+  107310: { ra: 219.900, dec: -60.834, mag: -0.27, name: 'Rigil Kentaurus' },
+  108285: { ra: 279.234, dec: 38.784, mag: 0.03, name: 'Vega' },
+  110399: { ra: 310.358, dec: 45.280, mag: 1.25, name: 'Albireo' },
+  110991: { ra: 308.379, dec: -23.354, mag: 3.58, name: 'Algedi' },
+  113963: { ra: 310.358, dec: 45.280, mag: 1.25, name: 'Deneb' },
+  114622: { ra: 308.379, dec: -23.354, mag: 3.58, name: 'Dabih' },
+  114974: { ra: 191.930, dec: -59.688, mag: 1.25, name: 'Beta Cru' },
+  115745: { ra: 186.649, dec: -63.099, mag: 0.76, name: 'Gamma Cru' },
+  116389: { ra: 186.649, dec: -63.099, mag: 0.76, name: 'Acrux' },
+  116645: { ra: 210.956, dec: -60.373, mag: 0.61, name: 'Hadar' },
+  116771: { ra: 308.379, dec: -23.354, mag: 3.58, name: 'Nashira' },
+  117593: { ra: 186.649, dec: -63.099, mag: 0.76, name: 'Delta Cru' },
+  117828: { ra: 308.379, dec: -23.354, mag: 3.58, name: 'Deneb Algedi' },
+  117919: { ra: 186.649, dec: -63.099, mag: 0.76, name: 'Epsilon Cru' },
+  11636: { ra: 55.540, dec: 23.460, mag: 2.64, name: 'Sheraton' },
+};
+
+/**
+ * Busca estrella por HIP y devuelve { ra, dec, mag, name } o null.
+ */
+export function getHipStar(hip) {
+  return HIP_CATALOG[hip] || null;
+}
+
+/** Convierte un par de HIP a coordenadas locales (alt/az) para una línea. */
+export function hipPairToLocal(hip1, hip2, lat, lon, ms) {
+  const d = daysFromJ2000(ms);
+  const s1 = getHipStar(hip1);
+  const s2 = getHipStar(hip2);
+  if (!s1 || !s2) return null;
+  const p1 = precessTo(d, s1.ra, s1.dec);
+  const p2 = precessTo(d, s2.ra, s2.dec);
+  const h1 = equatorialToHorizontal(p1.ra, p1.dec, lat, lon, d);
+  const h2 = equatorialToHorizontal(p2.ra, p2.dec, lat, lon, d);
+  return { p1: h1, p2: h2 };
+}
+
+/** Posición local de una estrella HIP (para etiquetas). */
+export function hipToLocal(hip, lat, lon, ms) {
+  const d = daysFromJ2000(ms);
+  const s = getHipStar(hip);
+  if (!s) return null;
+  const p = precessTo(d, s.ra, s.dec);
+  return equatorialToHorizontal(p.ra, p.dec, lat, lon, d);
+}
+
 /**
  * Fase lunar a partir de las posiciones alt/az de Sol y Luna.
  * Devuelve { illum (0-1), waxing (true = creciente), anglePhaseDeg }.

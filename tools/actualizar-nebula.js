@@ -1,6 +1,7 @@
 // =====================================================================
 // actualizar-nebula.js — Obtiene posiciones de Sol, Luna y planetas
 // desde AstronomyAPI v2, calcula RA/Dec y las guarda en nebula-astro.json
+// También obtiene el TLE de la ISS desde CelesTrak y lo incluye en el JSON.
 // =====================================================================
 const fs = require('fs');
 const https = require('https');
@@ -8,6 +9,7 @@ const https = require('https');
 const APP_ID = process.env.NEBULA_APP_ID || '';
 const APP_SECRET = process.env.NEBULA_APP_SECRET || '';
 const API_URL = 'https://api.astronomyapi.com/api/v2/bodies/positions';
+const ISS_TLE_URL = 'https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=TLE';
 
 // Cuerpos que pedimos a la API
 const BODIES = ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto'];
@@ -82,10 +84,56 @@ function horizontalToEquatorial(altDeg, azDeg, latDeg, lonDeg, d) {
     };
 }
 
+// Descarga el TLE de la ISS desde CelesTrak (público, sin auth).
+// Devuelve { tleLine1, tleLine2, epoch } o null si falla.
+async function fetchIssTle() {
+    return new Promise((resolve) => {
+        const req = https.get(ISS_TLE_URL, { headers: { 'user-agent': 'Nebula-GitHub-Action/1.0' } }, res => {
+            if (res.statusCode !== 200) {
+                console.warn('ISS TLE: HTTP', res.statusCode);
+                res.resume();
+                return resolve(null);
+            }
+            let data = '';
+            res.on('data', c => { data += c; });
+            res.on('end', () => {
+                const lines = data.trim().split(/\r?\n/).filter(l => l.trim());
+                // Formato TLE típico: línea 0 = nombre, línea 1 y 2 = datos
+                if (lines.length >= 3) {
+                    resolve({
+                        name: lines[0].trim(),
+                        tleLine1: lines[1].trim(),
+                        tleLine2: lines[2].trim(),
+                        epoch: new Date().toISOString()
+                    });
+                } else if (lines.length >= 2) {
+                    resolve({
+                        name: 'ISS (ZARYA)',
+                        tleLine1: lines[0].trim(),
+                        tleLine2: lines[1].trim(),
+                        epoch: new Date().toISOString()
+                    });
+                } else {
+                    console.warn('ISS TLE: formato inesperado');
+                    resolve(null);
+                }
+            });
+        });
+        req.on('error', (e) => {
+            console.warn('ISS TLE: error de red', e.message);
+            resolve(null);
+        });
+        req.setTimeout(10000, () => req.destroy(new Error('timeout')));
+    });
+}
+
 async function fetchEphemeris() {
     const now = new Date();
     const date = `${now.getUTCFullYear()}-${pad2(now.getUTCMonth() + 1)}-${pad2(now.getUTCDate())}`;
     const time = `${pad2(now.getUTCHours())}:${pad2(now.getUTCMinutes())}:${pad2(now.getUTCSeconds())}`;
+
+    // Pedimos el TLE de la ISS en paralelo (no bloquea si falla)
+    const issPromise = fetchIssTle();
 
     const params = new URLSearchParams({
         latitude: '0',
@@ -111,8 +159,17 @@ async function fetchEphemeris() {
         timestamp: now.toISOString(),
         source: 'AstronomyAPI v2',
         referenceLocation: { latitude: 0, longitude: 0 },
-        bodies: {}
+        bodies: {},
+        iss: null
     };
+
+    // Resolvemos el TLE de la ISS
+    const issTle = await issPromise;
+    if (issTle) {
+        result.iss = issTle;
+    } else {
+        console.warn('ISS TLE no disponible en esta corrida; se omite.');
+    }
 
     const d = daysFromJ2000(now.getTime());
 
