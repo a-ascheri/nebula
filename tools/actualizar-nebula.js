@@ -1,28 +1,33 @@
 // =====================================================================
-// actualizar-nebula.js — Obtiene datos desde AstronomyAPI v2 y los
+// actualizar-nebula.js — Obtiene datos desde AstronomyAPI v3 y los
 // publica en nebula-astro.json (lo consume la app desde GitHub Raw).
 //
 // Qué consulta:
-//   - /bodies/positions: Sol, Luna y planetas (RA/Dec, magnitud, distancia).
+//   - /positions: Sol, Luna y planetas (RA/Dec J2000, magnitud, distancia).
 //   - /search: estrellas brillantes y objetos de cielo profundo (RA/Dec
-//     reales del catálogo de la API). Solo se consultan los objetos que
-//     todavía no están guardados en el JSON, así que en régimen normal
+//     J2000 reales del catálogo de la API). Solo se consultan los objetos
+//     que todavía no están guardados en el JSON, así que en régimen normal
 //     esta parte no gasta cuota.
+//   - La constelación de cada objeto se calcula localmente con las
+//     fronteras oficiales de la IAU (Roman 1987), porque /search v3 ya no
+//     la devuelve.
 //
 // Límites del plan free que respetamos:
 //   - 1.000 requests/día y 60/min.
-//   - El workflow corre cada 10 min -> 144 requests/día de cuerpos.
+//   - El workflow corre cada 10 min -> 144 requests/día de cuerpos
+//     (10 posiciones = 1 request; v3 cuenta 1 por cada 500 posiciones).
 //   - Las búsquedas de objetos faltantes se espacian 1,5 s (máx. 40/min)
 //     y solo ocurren una vez por objeto; luego se reutiliza el JSON.
 //   - No se usan imágenes ni star journeys.
 // =====================================================================
 const fs = require('fs');
 const https = require('https');
+const { constelacionDe } = require('./constelaciones-iau.js');
 
 const APP_ID = process.env.NEBULA_APP_ID || '';
 const APP_SECRET = process.env.NEBULA_APP_SECRET || '';
-const API_BASE = 'https://api.astronomyapi.com/api/v2';
-const POSITIONS_URL = `${API_BASE}/bodies/positions`;
+const API_BASE = 'https://api.astronomyapi.com/api/v3';
+const POSITIONS_URL = `${API_BASE}/positions`;
 const SEARCH_URL = `${API_BASE}/search`;
 const JSON_PATH = 'nebula-astro.json';
 
@@ -101,18 +106,12 @@ const DSO_TERMS = [
 
 const SEARCH_DELAY_MS = 1500; // 40 req/min como máximo (límite: 60/min)
 
-function pad2(n) { return String(n).padStart(2, '0'); }
 function sleep(ms) { return new Promise((resolve) => setTimeout(resolve, ms)); }
 function norm360(d) { return ((d % 360) + 360) % 360; }
 function num(v) {
   if (v == null) return NaN;
   if (typeof v === 'number') return v;
   if (typeof v === 'string') return parseFloat(v);
-  if (typeof v === 'object') {
-    if ('degrees' in v) return parseFloat(v.degrees);
-    if ('hours' in v) return parseFloat(v.hours);
-    if ('value' in v) return parseFloat(v.value);
-  }
   return NaN;
 }
 
@@ -132,56 +131,15 @@ function get(url, headers) {
   });
 }
 
+/** Entradas de /positions v3: data[].body + samples[]. */
 function extractEntries(json) {
   const d = json && json.data;
-  if (Array.isArray(d)) {
-    return d.map((it) => ({
-      name: (it.body && it.body.name) || it.name,
-      sample: Array.isArray(it.samples) ? it.samples[0] : null
-    }));
-  }
-  if (d && d.table && Array.isArray(d.table.rows)) {
-    return d.table.rows.map((r) => ({
-      name: r.entry && r.entry.name,
-      sample: Array.isArray(r.cells) ? r.cells[0] : null
-    }));
-  }
-  if (d && Array.isArray(d.rows)) {
-    return d.rows.map((r) => ({
-      name: (r.body && r.body.name) || (r.entry && r.entry.name) || r.name,
-      sample: Array.isArray(r.positions) ? r.positions[0] : null
-    }));
-  }
-  return [];
-}
-
-// --- MATEMÁTICA DE RESERVA (solo si la API no trae equatorial) ---
-
-/** Días desde J2000.0 */
-function daysFromJ2000(ms) {
-  return ms / 86400000 + 2440587.5 - 2451545.0;
-}
-
-/** Tiempo sidéreo medio de Greenwich (grados) */
-function gmstDeg(d) {
-  return norm360(280.46061837 + 360.98564736629 * d);
-}
-
-/** Convierte Alt/Az (desde Greenwich) a RA/Dec usando la hora exacta */
-function horizontalToEquatorial(altDeg, azDeg, latDeg, lonDeg, d) {
-  const D2R = Math.PI / 180, R2D = 180 / Math.PI;
-  const alt = altDeg * D2R, az = azDeg * D2R, lat = latDeg * D2R;
-  const sinDec = Math.sin(alt) * Math.sin(lat) + Math.cos(alt) * Math.cos(lat) * Math.cos(az);
-  const dec = Math.asin(Math.max(-1, Math.min(1, sinDec)));
-  const cosDec = Math.cos(dec);
-  if (Math.abs(Math.cos(lat)) < 1e-8 || cosDec < 1e-8) return null;
-  const sinH = (-Math.sin(az) * Math.cos(alt)) / cosDec;
-  const cosH = (Math.sin(alt) - Math.sin(lat) * sinDec) / (Math.cos(lat) * cosDec);
-  const ha = Math.atan2(sinH, cosH) * R2D;
-  return {
-    dec: dec * R2D,
-    ra: norm360(gmstDeg(d) + lonDeg - ha)
-  };
+  if (!Array.isArray(d)) return [];
+  return d.map((it) => ({
+    name: (it.body && it.body.name) || it.name,
+    id: (it.body && it.body.id) || null,
+    sample: Array.isArray(it.samples) ? it.samples[0] : null
+  }));
 }
 
 function authHeaders() {
@@ -203,12 +161,10 @@ function parsePositions(json, now) {
 
   const result = {
     timestamp: now.toISOString(),
-    source: 'AstronomyAPI v2',
+    source: 'AstronomyAPI v3',
     referenceLocation: { latitude: 0, longitude: 0 },
     bodies: {}
   };
-
-  const d = daysFromJ2000(now.getTime());
 
   for (const entry of entries) {
     if (!entry.sample) continue;
@@ -216,54 +172,28 @@ function parsePositions(json, now) {
     if (!BODIES.includes(name)) continue;
 
     const sample = entry.sample;
-    const pos = sample.position || sample;
-    const horizontal = pos.horizontal || pos.horizonal;
-    const equatorial = pos.equatorial;
-
-    // 1) RA/Dec directos de la API (más precisos que convertir horizontal)
-    let ra = NaN, dec = NaN;
-    if (equatorial) {
-      const raHours = num(equatorial.rightAscension);
-      const decDeg = num(equatorial.declination);
-      if (Number.isFinite(raHours) && Number.isFinite(decDeg)) {
-        ra = norm360(raHours * 15);
-        dec = decDeg;
-      }
-    }
-
-    // 2) Respaldo: convertir el horizontal de Greenwich
-    let alt = NaN, az = NaN;
-    if (horizontal) {
-      alt = num(horizontal.altitude);
-      az = num(horizontal.azimuth);
-    }
-    if (!Number.isFinite(ra) && Number.isFinite(alt) && Number.isFinite(az)) {
-      const eq = horizontalToEquatorial(alt, az, 0, 0, d);
-      if (eq) { ra = eq.ra; dec = eq.dec; }
-    }
-    if (!Number.isFinite(ra) || !Number.isFinite(dec)) continue;
+    // v3 entrega RA (horas) y Dec (grados) en números y en marco J2000.
+    const raHours = num(sample.rightAscension);
+    const dec = num(sample.declination);
+    if (!Number.isFinite(raHours) || !Number.isFinite(dec)) continue;
 
     const bodyData = {
       name,
-      equatorial: { ra, dec },
-      epoch: 'of-date'
+      equatorial: { ra: norm360(raHours * 15), dec },
+      epoch: 'J2000'
     };
 
+    // Respaldo de alt/az para Greenwich (la app prioriza equatorial)
+    const alt = num(sample.altitude);
+    const az = num(sample.azimuth);
     if (Number.isFinite(alt) && Number.isFinite(az)) {
       bodyData.horizontalGreenwich = { alt, az };
     }
 
-    // Magnitud aparente real (extraInfo.magnitude)
-    const mag = num(sample.extraInfo && sample.extraInfo.magnitude);
+    const mag = num(sample.magnitude);
     if (Number.isFinite(mag)) bodyData.magnitude = mag;
 
-    // Distancia a la Tierra (distance.fromEarth.au)
-    const fromEarth = sample.distance && sample.distance.fromEarth;
-    const distAU = num(
-      (fromEarth && (fromEarth.au || fromEarth.astronomical)) ||
-      (sample.distance && sample.distance.astronomical) ||
-      (sample.positions && sample.positions.distance && sample.positions.distance.astronomical)
-    );
+    const distAU = num(sample.distance && sample.distance.au);
     if (Number.isFinite(distAU)) bodyData.distanceAU = distAU;
 
     result.bodies[name] = bodyData;
@@ -274,16 +204,15 @@ function parsePositions(json, now) {
 
 async function fetchEphemeris() {
   const now = new Date();
-  const date = `${now.getUTCFullYear()}-${pad2(now.getUTCMonth() + 1)}-${pad2(now.getUTCDate())}`;
-  const time = `${pad2(now.getUTCHours())}:${pad2(now.getUTCMinutes())}:${pad2(now.getUTCSeconds())}`;
+  const iso = now.toISOString();
 
+  // Sin `bodies` la API devuelve los 10 cuerpos pedidos en una sola request.
   const params = new URLSearchParams({
     latitude: '0',
     longitude: '0',
-    elevation: '0',
-    from_date: date,
-    to_date: date,
-    time
+    from: iso,
+    to: iso,
+    timezone: 'UTC'
   });
 
   const json = await fetchJson(`${POSITIONS_URL}?${params.toString()}`, 'positions');
@@ -316,35 +245,39 @@ function pickExact(list, term) {
   return null;
 }
 
-/** Convierte un resultado de /search al objeto compacto del JSON. */
+/** Convierte un resultado de /search v3 al objeto compacto del JSON. */
 function parseSearchResult(json, term, kind, fallbackId) {
   if (!json || !Array.isArray(json.data)) return null;
   const item = pickExact(json.data, term);
   if (!item) return null;
-  const eq = item.position && item.position.equatorial;
-  if (!eq) return null;
-  const raHours = num(eq.rightAscension);
-  const decDeg = num(eq.declination);
-  if (!Number.isFinite(raHours) || !Number.isFinite(decDeg)) return null;
+  // v3 entrega rightAscension (horas) y declination (grados) en números, J2000.
+  const raHours = num(item.rightAscension);
+  const dec = num(item.declination);
+  if (!Number.isFinite(raHours) || !Number.isFinite(dec)) return null;
+  const raDeg = norm360(raHours * 15);
 
-  const constellation = item.position.constellation || null;
+  // v3 ya no devuelve la constelación en /search: se calcula con la tabla IAU.
+  const constellation = constelacionDe(raDeg, dec);
+
+  const typeId = item.type && (item.type.id || item.type.name);
+  const isStar = typeId
+    ? String(typeId).toUpperCase() === 'STR'
+    : kind === 'star';
+
   return {
     id: fallbackId || item.name || term,
     name: item.name || term,
-    type: kind,
-    ra: norm360(raHours * 15),
-    dec: decDeg,
+    type: isStar ? 'star' : 'dso',
+    ra: raDeg,
+    dec,
     epoch: 'J2000',
-    constellation: constellation ? {
-      id: constellation.id || null,
-      name: constellation.name || null
-    } : null,
+    constellation,
     // /search no devuelve magnitud, color ni distancia: quedan nulos
     // (la app muestra "—" y un color genérico, sin inventar datos).
     magnitude: null,
     color: null,
     distanceAU: null,
-    source: 'AstronomyAPI /search'
+    source: 'AstronomyAPI v3 /search'
   };
 }
 
@@ -393,7 +326,7 @@ async function fetchObjects(previous) {
     try {
       const params = new URLSearchParams({
         term: obj.term,
-        match_type: 'fuzzy',
+        matchType: 'fuzzy',
         limit: '5'
       });
       const json = await fetchJson(`${SEARCH_URL}?${params.toString()}`, `search ${obj.term}`);
@@ -454,7 +387,7 @@ async function main() {
   const objects = await fetchObjects(previous);
   data.objects = {
     timestamp: new Date().toISOString(),
-    source: 'AstronomyAPI v2 /search',
+    source: 'AstronomyAPI v3 /search',
     data: objects.data
   };
 
@@ -479,6 +412,7 @@ module.exports = {
   pickExact,
   fetchEphemeris,
   fetchObjects,
+  constelacionDe,
   STAR_TERMS,
   DSO_TERMS,
   get

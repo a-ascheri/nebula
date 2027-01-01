@@ -7,7 +7,7 @@ real según la ubicación y los sensores del teléfono. Este repositorio contien
 todo el proyecto:
 
 - La app web/Android (HTML + CSS + JS vanilla con Three.js + Capacitor).
-- El backend de datos: un GitHub Action consulta **AstronomyAPI v2** cada
+- El backend de datos: un GitHub Action consulta **AstronomyAPI v3** cada
   10 minutos y publica `nebula-astro.json`, que la app consume desde GitHub Raw
   para no gastar cuota de la API ni exponer credenciales.
 
@@ -33,6 +33,7 @@ android/                          Proyecto nativo Android generado por Capacitor
 capacitor.config.json             appId com.nebula, webDir www, CapacitorHttp habilitado
 package.json                      Capacitor 8 (+ geolocation); script android:copy
 tools/actualizar-nebula.js        Script Node.js que consulta la API y genera el JSON
+tools/constelaciones-iau.js       Tabla de fronteras IAU (Roman 1987) para asignar constelación
 nebula-astro.json                 Datos generados por el bot (no editar a mano)
 .github/workflows/actualizar-nebula.yml  Workflow de actualización cada 10 min
 AGENTS.md                         Este archivo
@@ -117,19 +118,23 @@ build están en `.gitignore` (no se versionan).
   script registra un error y termina con código 0 sin tocar el JSON.
 - **Cuerpos**: `Sun`, `Moon`, `Mercury`, `Venus`, `Mars`, `Jupiter`, `Saturn`,
   `Uranus`, `Neptune`, `Pluto`.
-- **Consulta cuerpos**: `GET https://api.astronomyapi.com/api/v2/bodies/positions`
-  con `latitude=0`, `longitude=0`, `elevation=0` y fecha/hora UTC actuales.
-  Usa `position.equatorial` directo de la API (o convierte
-  `horizontalGreenwich` con `horizontalToEquatorial` como respaldo) y guarda
-  `extraInfo.magnitude` y `distance.fromEarth.au`.
-- **Consulta objetos**: `GET https://api.astronomyapi.com/api/v2/search` para
-  ~120 estrellas de las constelaciones principales y DSOs (RA/Dec J2000 +
-  constelación). Solo busca los que faltan en el JSON previo (o `missing` con
-  más de 24 h), espaciando 1,5 s por request (~40/min, debajo de 60/min). La
-  primera corrida hace ~120 búsquedas; después, en régimen normal, no gasta
-  cuota extra.
+- **Consulta cuerpos**: `GET https://api.astronomyapi.com/api/v3/positions`
+  con `latitude=0`, `longitude=0`, `from`/`to` = instante UTC actual y
+  `timezone=UTC` (sin `bodies` devuelve los 10). v3 entrega números y RA/Dec en
+  marco J2000: guarda `rightAscension` (horas → grados), `declination`,
+  `altitude`/`azimuth` (respaldo Greenwich), `magnitude` y `distance.au`.
+- **Consulta objetos**: `GET https://api.astronomyapi.com/api/v3/search` con
+  `matchType=fuzzy` para ~120 estrellas y DSOs (RA horas / Dec grados J2000).
+  Solo busca los que faltan en el JSON previo (o `missing` con más de 24 h),
+  espaciando 1,5 s por request (~40/min, debajo de 60/min). La primera corrida
+  hace ~120 búsquedas; después, en régimen normal, no gasta cuota extra.
+- **Constelaciones**: `/search` de v3 ya no devuelve la constelación; el bot la
+  asigna localmente con `constelacionDe()` (`tools/constelaciones-iau.js`),
+  usando la tabla oficial de fronteras IAU (Roman 1987) y precesando RA/Dec
+  J2000 a B1875. No hay llamadas extra ni datos inventados.
 - **Límites free**: 1.000 requests/día, 60/min; el bot hace ~144/día de cuerpos
-  y las búsquedas son puntuales. Sin imágenes ni star journeys.
+  (10 posiciones = 1 request; v3 cuenta 1 por cada 500 posiciones) y las
+  búsquedas son puntuales. Sin imágenes ni star journeys.
 - **Publicación**: el workflow commitea `nebula-astro.json` solo si cambió, con
   mensaje `chore: actualizar efemérides Nebula [skip ci]`. Antes de pushear hace
   `git rebase -X ours --empty=drop origin/main`; si el rebase falla, lo aborta y
@@ -140,13 +145,13 @@ build están en `.gitignore` (no se versionan).
 ```jsonc
 {
   "timestamp": "2026-12-30T17:14:37.853Z",   // ISO 8601 UTC de la consulta
-  "source": "AstronomyAPI v2",
+  "source": "AstronomyAPI v3",
   "referenceLocation": { "latitude": 0, "longitude": 0 },
   "bodies": {
     "Sun": {
       "name": "Sun",
       "equatorial": { "ra": 279.90035413839155, "dec": -23.12276912620679 },
-      "epoch": "of-date",
+      "epoch": "J2000",
       "horizontalGreenwich": { "alt": 11.1, "az": 246.41 },
       "magnitude": -26.77762,
       "distanceAU": 0.98378
@@ -154,14 +159,14 @@ build están en `.gitignore` (no se versionan).
   },
   "objects": {
     "timestamp": "2026-12-30T17:14:37.853Z",
-    "source": "AstronomyAPI v2 /search",
+    "source": "AstronomyAPI v3 /search",
     "data": {
       "Sirius": {
         "id": "Sirius", "name": "Sirius", "type": "star",
         "ra": 101.2875, "dec": -16.7161, "epoch": "J2000",
         "constellation": { "id": "cma", "name": "Canis Major" },
         "magnitude": null, "color": null, "distanceAU": null,
-        "source": "AstronomyAPI /search"
+        "source": "AstronomyAPI v3 /search"
       },
       "M42": {
         "id": "M42", "name": "Orion Nebula", "type": "dso",
@@ -177,6 +182,8 @@ build están en `.gitignore` (no se versionan).
 ```
 
 - `ra`: grados, normalizado a `[0, 360)`; `dec`, `alt`, `az`: grados.
+- Cuerpos y objetos se guardan en `epoch: "J2000"`; la app los precesa a la fecha
+  con `precessTo()` antes de pasar a horizontal.
 - Claves de `bodies`: nombres en inglés de los 10 cuerpos.
 - `objects.data`: estrellas (`type: "star"`) y DSOs (`type: "dso"`); las
   entradas `missing: true` no tienen coordenadas y la app las ignora.
