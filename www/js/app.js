@@ -156,6 +156,7 @@ const fineAdjustValueEl = $('fine-adjust-value');
 // Modo apuntar y fijar
 const calibAimEl = $('calib-aim');
 const calibAimCrosshairEl = $('calib-aim-crosshair');
+const calibAimMsgEl = $('calib-aim-msg');
 const calibAimBtnEl = $('calib-aim-btn');
 const calibAimCancelEl = $('calib-aim-cancel');
 
@@ -734,6 +735,7 @@ function refreshLocalSky(moveSprites = true) {
         byName[selectedName].altitude, byName[selectedName].azimuth));
       if (!infoCardEl.classList.contains('hidden')) showInfoCard(byName[selectedName]);
     }
+    drawConstellations(currentAstros);
     updateSpriteScales();
   }
   if (calibActive) updateCalibTargetRing();
@@ -955,6 +957,7 @@ function initControls() {
   btnCalClose.addEventListener('click', closeCalibration);
   calibAimBtnEl.addEventListener('click', finishCalibAim);
   calibAimCancelEl.addEventListener('click', cancelCalibAim);
+  btnCalReset.addEventListener('click', resetCalibration);
 
   // Ajuste fino de rumbo: slider y botones aplican incrementos relativos
   // sobre la corrección total, arrancando siempre en 0.
@@ -1096,6 +1099,10 @@ function getCalibTarget() {
 function setCalibMsg(text, ok = false) {
   calibMsgEl.textContent = text;
   calibMsgEl.classList.toggle('ok', ok);
+  if (calibAimMsgEl) {
+    calibAimMsgEl.textContent = text;
+    calibAimMsgEl.classList.toggle('ok', ok);
+  }
 }
 
 function updateCalibTargetRing() {
@@ -1219,16 +1226,23 @@ function cancelCalibAim() {
 
 /** Aplica la corrección desde el modo apuntar y vuelve a elegir astro. */
 function finishCalibAim() {
-  if (!calibTargetBody) return;
+  if (!calibTargetBody) calibTargetBody = getCalibTarget();
+  if (!calibTargetBody) {
+    setCalibMsg('No hay astro seleccionado. Elegí uno para calibrar.');
+    return;
+  }
+  // Posición calculada al instante (evita usar alt/az de hace minutos)
+  refreshLocalSky(false);
   const aim = cameraAimAngles();
   const delta = normalize180(calibTargetBody.azimuth - aim.az);
   const altDiff = Math.abs(aim.alt - calibTargetBody.altitude);
 
   if (altDiff > 20) {
-    setCalibMsg(
-      `La altura no coincide (mira a ${Math.round(aim.alt)}°, el astro está a ${Math.round(calibTargetBody.altitude)}°). `
-      + 'Mové el teléfono hasta tenerlo a la altura del astro e intentalo de nuevo.'
-    );
+    const msg = `La altura no coincide (mira a ${Math.round(aim.alt)}°, el astro está a ` +
+      `${Math.round(calibTargetBody.altitude)}°). Mové el teléfono hasta tenerlo a la altura ` +
+      'del astro e intentalo de nuevo.';
+    setCalibMsg(msg);
+    showToast(msg, 5000);
     return;
   }
 
@@ -1253,6 +1267,11 @@ function updateCalibAimReadout() {
     `${displayName(calibTargetBody)}: az ${calibTargetBody.azimuth.toFixed(1)}° · alt ${calibTargetBody.altitude.toFixed(1)}°\n` +
     `Mira:         az ${aim.az.toFixed(1)}° · alt ${aim.alt.toFixed(1)}°\n` +
     `Desviación:   ${dAz > 0 ? '+' : ''}${dAz.toFixed(1)}° az · ${dAlt > 0 ? '+' : ''}${dAlt.toFixed(1)}° alt`;
+  if (calibAimMsgEl) {
+    calibAimMsgEl.textContent =
+      `${displayName(calibTargetBody)} · az ${dAz > 0 ? '+' : ''}${dAz.toFixed(1)}° · alt ${dAlt > 0 ? '+' : ''}${dAlt.toFixed(1)}°`;
+    calibAimMsgEl.classList.toggle('ok', Math.abs(dAz) < 3 && Math.abs(dAlt) < 3);
+  }
 }
 
 function resetCalibration() {
@@ -1484,6 +1503,16 @@ function createAstroObjects(astros, lat) {
  * - escribe el nombre de la constelación en el centroide visible.
  */
 function drawConstellations(astros) {
+  // Quita las líneas/etiquetas previas antes de redibujar
+  for (let i = astroGroup.children.length - 1; i >= 0; i--) {
+    const c = astroGroup.children[i];
+    if (c.userData.isConstellation) {
+      astroGroup.remove(c);
+      if (c.geometry) c.geometry.dispose();
+      if (c.material) c.material.dispose();
+    }
+  }
+
   const groups = new Map();
   for (const a of astros) {
     if (a.type !== 'star' || a.altitude <= 0) continue;
@@ -1527,6 +1556,7 @@ function drawConstellations(astros) {
       const label = createTextSprite(group.name, '#7fa6d9');
       setSpriteBase(label, 26, 6.5, 1);
       label.material.opacity = 0.65;
+      label.userData.isConstellation = true;
       label.position.copy(new THREE.Vector3(cx / len, cy / len, cz / len)
         .multiplyScalar(SKY_RADIUS + 1));
       astroGroup.add(label);
@@ -1539,6 +1569,7 @@ function drawConstellations(astros) {
     const lines = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({
       color: 0x3d5f8a, transparent: true, opacity: 0.35, depthTest: false
     }));
+    lines.userData.isConstellation = true;
     astroGroup.add(lines);
   }
 }

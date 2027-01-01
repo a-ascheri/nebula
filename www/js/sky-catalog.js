@@ -30,12 +30,16 @@ export function gmstDeg(d) {
   return norm360(280.46061837 + 360.98564736629 * d);
 }
 
-/** Precesión J2000 -> fecha (t años). Devuelve { ra, dec } en grados. */
+/**
+ * Precesión J2000 -> fecha. Devuelve { ra, dec } en grados.
+ * Los coeficientes de Meeus están en segundos de arco por siglo juliano,
+ * por eso se usa T = d / 36525 (siglos), no años.
+ */
 export function precessTo(d, raDeg, decDeg) {
-  const t = d / 365.25;
-  const zeta = ((2306.2181 * t + 0.30188 * t * t) / 3600) * D2R;
-  const zee  = ((2306.2181 * t + 1.09468 * t * t) / 3600) * D2R;
-  const theta = ((2004.3109 * t - 0.42665 * t * t) / 3600) * D2R;
+  const t = d / 36525;
+  const zeta = ((2306.2181 * t + 0.30188 * t * t + 0.017998 * t * t * t) / 3600) * D2R;
+  const zee  = ((2306.2181 * t + 1.09468 * t * t + 0.018203 * t * t * t) / 3600) * D2R;
+  const theta = ((2004.3109 * t - 0.42665 * t * t - 0.041833 * t * t * t) / 3600) * D2R;
   const ra = raDeg * D2R, dec = decDeg * D2R;
   const A = Math.cos(dec) * Math.sin(ra + zeta);
   const B = Math.cos(theta) * Math.cos(dec) * Math.cos(ra + zeta) - Math.sin(theta) * Math.sin(dec);

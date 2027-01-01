@@ -492,6 +492,24 @@ button {
   padding: 0 16px;
 }
 
+#calib-aim-msg {
+  position: absolute;
+  top: calc(var(--panel-top, 16px) + 8px);
+  left: 16px;
+  right: 16px;
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: center;
+  color: #dbe6ff;
+  background: rgba(15, 22, 42, 0.78);
+  border-radius: 10px;
+  pointer-events: none;
+}
+
+#calib-aim-msg.ok { color: #88f2ae; }
+
 #calib-aim-actions button {
   pointer-events: auto;
   min-width: 128px;

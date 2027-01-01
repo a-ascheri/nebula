@@ -71,9 +71,12 @@
   <div id="calib-panel" class="panel hidden">
     <h3>Calibrar rumbo</h3>
     <p id="calib-msg"></p>
+    <p id="calib-warn" class="hidden">El Sol no tiene un rumbo fiable para calibrar.</p>
+    <div id="calib-readout"></div>
     <select id="calib-target"></select>
     <div class="calib-buttons">
       <button id="calib-set">Calibrar</button>
+      <button id="calib-reset">Restablecer</button>
       <button id="calib-close">Cerrar</button>
     </div>
   </div>
@@ -81,6 +84,7 @@
   <!-- Modo apuntar y fijar: mira + botones Calibrar/Cancelar (se muestra tras elegir el astro) -->
   <div id="calib-aim" class="hidden">
     <div id="calib-aim-crosshair"></div>
+    <p id="calib-aim-msg"></p>
     <div id="calib-aim-actions">
       <button id="calib-aim-btn">Calibrar</button>
       <button id="calib-aim-cancel">Cancelar</button>
