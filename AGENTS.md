@@ -23,7 +23,7 @@ www/                              App web (se sirve tal cual, sin empaquetador)
   css/style.css                   Estilos de la UI (paneles, calibración, cámara, luz roja, etc.)
   css/splash.css                  Estilos de la intro/splash
   js/app.js                       Lógica principal (ES module, ~2000 líneas)
-  js/sky-catalog.js               Catálogo local de estrellas/DSO + matemática astronómica
+  js/sky-catalog.js               Matemática astronómica local (sin catálogos hardcodeados)
   js/splash.js                    Secuencia de la intro web (window.NebulaSplash)
   img/, manifest.json             Iconos webp y PWA
 resources/                        Iconos/splash fuente (para @capacitor/assets)
@@ -57,27 +57,26 @@ build están en `.gitignore` (no se versionan).
   (`requestPermissions` + `getCurrentPosition`) y fallback a
   `navigator.geolocation`; siempre con timeouts.
 - **Datos del cielo (`fetchAstros(lat, lon)`)**:
-  1. Caché en memoria 5 min y un respaldo provisorio en `localStorage`
-     (`nebula.lastSky`, válido 1 h y para coordenadas cercanas) que se usa si
-     todo lo demás falla. Guardar el último cielo como base para recalibrar sin
-     conexión es una idea a futuro, no un requisito actual.
-  2. `fetchFromGitHubJSON()`: lee `nebula-astro.json` desde
-     `raw.githubusercontent.com/a-ascheri/nebula/refs/heads/main/` (cache 5 min)
-     y convierte RA/Dec a alt/az local con `equatorialToHorizontal` según
-     lat/lon y hora actual. Es la fuente principal.
-  3. Fallback: AstronomyAPI directa con `APP_ID` / `APP_SECRET`. Esas variables
-     **no están definidas en el cliente a propósito**: las credenciales viven
-     solo en GitHub Secrets del workflow para no exponerlas en un repo público.
-     No agregarlas a `app.js`; si el JSON de GitHub falla, el camino de API
-     directa queda inerte y la app muestra error (o usa el respaldo local).
-- **Catálogo local (`sky-catalog.js`)**: estrellas brillantes (`STARS`), objetos
-  de cielo profundo (`DEEP_SKY`), nombres en español, y matemática:
+  1. La app hace **0 requests a AstronomyAPI**: solo lee `nebula-astro.json`
+     desde GitHub Raw (`fetchFromGitHubJSON()`, cache en memoria 5 min).
+     Convierte RA/Dec a alt/az local con `equatorialToHorizontal` según lat/lon
+     y hora actual (precesa a la fecha los objetos J2000 de `/search`).
+  2. Si el fetch falla, usa el **último fetch guardado** en `localStorage`
+     (`nebula.lastEphemeris`: el JSON crudo de la descarga anterior) y recalcula
+     alt/az para la hora y el lugar actuales. No hay catálogo hardcodeado ni
+     datos inventados; si nunca hubo fetch, muestra error.
+  3. Magnitud, color y distancia salen del JSON: si la fuente no los provee,
+     `magnitude`/`distanceAU` quedan `null` (la ficha muestra `—`) y el color es
+     un genérico igual para todos (`GENERIC_COLOR`). No usar colores ni
+     magnitudes hardcodeadas.
+- **Matemática local (`sky-catalog.js`)**: solo funciones y etiquetas de UI:
   `daysFromJ2000`, `gmstDeg`, `precessTo`, `equatorialToHorizontal`,
   `horizontalToEquatorial`, `galacticToEquatorial`, `milkyWayPoints`,
-  `eclipticLongitude`, `moonPhase`. No hay estrellas decorativas aleatorias: el
-  fondo solo dibuja la Vía Láctea real (plano galáctico J2000 proyectado a
-  alt/az local en dos capas suaves). Se recalcula cada minuto
-  (`scheduleLocalRefresh`) y la API/JSON cada ~5 min (`scheduleRefresh`).
+  `eclipticLongitude`, `moonPhase`. No contiene catálogos de estrellas/DSO. No
+  hay estrellas decorativas aleatorias: el fondo solo dibuja la Vía Láctea real
+  (plano galáctico J2000 proyectado a alt/az local en dos capas suaves). Las
+  posiciones se recalculan cada minuto (`scheduleLocalRefresh`) y el JSON se
+  reintenta cada ~5 min (`scheduleRefresh`).
 - **Sensores (`initSensors`)**: `AbsoluteOrientationSensor` →
   `deviceorientationabsolute` → `deviceorientation`; el cuaternión se pasa a
   Three.js (`Q_ENU_TO_THREE`, compensación de pantalla) con `slerp` para
@@ -89,7 +88,10 @@ build están en `.gitignore` (no se versionan).
 - **Funciones de UI**: splash, cámara trasera como fondo (modo alineación),
   zoom por pinch/botones (`FOV` 15–110), trazado de arcos, astros bajo el
   horizonte, lista de astros, ficha de astro, toasts, modo luz roja y fase
-  lunar dibujada en el sprite de la Luna.
+  lunar dibujada en el sprite de la Luna. Las estrellas visibles se agrupan por
+  `constellation.id` y se dibujan líneas tenues (árbol de expansión mínima,
+  sin pares hardcodeados) más el nombre de la constelación en el centroide
+  visible (`drawConstellations`).
 - **Idioma de la UI y los textos**: español (incluye voseo argentino).
 
 ## Android / Capacitor
@@ -115,12 +117,19 @@ build están en `.gitignore` (no se versionan).
   script registra un error y termina con código 0 sin tocar el JSON.
 - **Cuerpos**: `Sun`, `Moon`, `Mercury`, `Venus`, `Mars`, `Jupiter`, `Saturn`,
   `Uranus`, `Neptune`, `Pluto`.
-- **Consulta**: `GET https://api.astronomyapi.com/api/v2/bodies/positions` con
-  `latitude=0`, `longitude=0`, `elevation=0` y fecha/hora UTC actuales.
-- **Cálculo**: el script toma `alt`/`az` horizontales (Greenwich) y los convierte
-  a `ra`/`dec` ecuatoriales con `daysFromJ2000`, `gmstDeg` y
-  `horizontalToEquatorial`. Si la conversión falla, el cuerpo queda solo con
-  `horizontalGreenwich`.
+- **Consulta cuerpos**: `GET https://api.astronomyapi.com/api/v2/bodies/positions`
+  con `latitude=0`, `longitude=0`, `elevation=0` y fecha/hora UTC actuales.
+  Usa `position.equatorial` directo de la API (o convierte
+  `horizontalGreenwich` con `horizontalToEquatorial` como respaldo) y guarda
+  `extraInfo.magnitude` y `distance.fromEarth.au`.
+- **Consulta objetos**: `GET https://api.astronomyapi.com/api/v2/search` para
+  ~120 estrellas de las constelaciones principales y DSOs (RA/Dec J2000 +
+  constelación). Solo busca los que faltan en el JSON previo (o `missing` con
+  más de 24 h), espaciando 1,5 s por request (~40/min, debajo de 60/min). La
+  primera corrida hace ~120 búsquedas; después, en régimen normal, no gasta
+  cuota extra.
+- **Límites free**: 1.000 requests/día, 60/min; el bot hace ~144/día de cuerpos
+  y las búsquedas son puntuales. Sin imágenes ni star journeys.
 - **Publicación**: el workflow commitea `nebula-astro.json` solo si cambió, con
   mensaje `chore: actualizar efemérides Nebula [skip ci]`. Antes de pushear hace
   `git rebase -X ours --empty=drop origin/main`; si el rebase falla, lo aborta y
@@ -137,8 +146,31 @@ build están en `.gitignore` (no se versionan).
     "Sun": {
       "name": "Sun",
       "equatorial": { "ra": 279.90035413839155, "dec": -23.12276912620679 },
-      "horizontalGreenwich": { "alt": 11.1, "az": 246.41 }
-      // "distanceAU" opcional si la API devuelve la distancia
+      "epoch": "of-date",
+      "horizontalGreenwich": { "alt": 11.1, "az": 246.41 },
+      "magnitude": -26.77762,
+      "distanceAU": 0.98378
+    }
+  },
+  "objects": {
+    "timestamp": "2026-12-30T17:14:37.853Z",
+    "source": "AstronomyAPI v2 /search",
+    "data": {
+      "Sirius": {
+        "id": "Sirius", "name": "Sirius", "type": "star",
+        "ra": 101.2875, "dec": -16.7161, "epoch": "J2000",
+        "constellation": { "id": "cma", "name": "Canis Major" },
+        "magnitude": null, "color": null, "distanceAU": null,
+        "source": "AstronomyAPI /search"
+      },
+      "M42": {
+        "id": "M42", "name": "Orion Nebula", "type": "dso",
+        "label": "Nebulosa de Orión",
+        "ra": 83.85, "dec": -4.61, "epoch": "J2000",
+        "constellation": { "id": "ori", "name": "Orion" },
+        "magnitude": null, "color": null, "distanceAU": null
+      },
+      "AlgúnObjeto": { "missing": true, "attemptedAt": "..." }
     }
   }
 }
@@ -146,6 +178,8 @@ build están en `.gitignore` (no se versionan).
 
 - `ra`: grados, normalizado a `[0, 360)`; `dec`, `alt`, `az`: grados.
 - Claves de `bodies`: nombres en inglés de los 10 cuerpos.
+- `objects.data`: estrellas (`type: "star"`) y DSOs (`type: "dso"`); las
+  entradas `missing: true` no tienen coordenadas y la app las ignora.
 - La app prioriza `equatorial` y usa `horizontalGreenwich` solo como respaldo.
 - Solo lo reescribe el bot; si se cambia el esquema, actualizar
   `convertEphemerisToLocal()` en `www/js/app.js`.

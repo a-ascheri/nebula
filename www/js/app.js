@@ -8,13 +8,10 @@
 // =====================================================================
 import * as THREE from 'three';
 import {
-  STARS, DEEP_SKY, STAR_NAMES_ES,
+  STAR_NAMES_ES,
   daysFromJ2000, precessTo, equatorialToHorizontal, horizontalToEquatorial,
-  moonPhase, milkyWayPoints, clamp, norm360,
-  HIP_CATALOG, getHipStar, hipPairToLocal, hipToLocal
+  moonPhase, milkyWayPoints, clamp, norm360
 } from './sky-catalog.js';
-import { CONSTELLATIONS, HIP_NAMES } from './constellations.js';
-import { issTopocentric } from './sgp4.js';
 
 // ---------------------------------------------------------------------
 // BRIDGE NATIVO
@@ -40,9 +37,6 @@ function callNative(plugin, method, options) {
 // ---------------------------------------------------------------------
 // CONFIGURACIÓN
 // ---------------------------------------------------------------------
-const API_URL = 'https://api.astronomyapi.com/api/v2/bodies/positions';
-
-
 // URL cruda del JSON generado por GitHub Action (cambiar a tu repo)
 // Formato: https://raw.githubusercontent.com/<USER>/<REPO>/main/nebula-astro.json
 const GITHUB_RAW_URL = 'https://raw.githubusercontent.com/a-ascheri/nebula/refs/heads/main/nebula-astro.json';
@@ -58,24 +52,16 @@ const MAX_FOV = 110;                // vista amplia ≈ ×0.6
 const TRACE_STEP_MIN = 10;          // muestreo del arco (minutos)
 const SIDEREAL_DAY_MIN = 1436;
 
-// Colores planetas (los astros locales traen su color del catálogo)
-const BODY_COLORS = {
-  Sun: '#ffd84a', Moon: '#e8e8e8', Mercury: '#b5b5b5', Venus: '#ffe9b0',
-  Mars: '#ff6a4a', Jupiter: '#e8c9a0', Saturn: '#e6d29a',
-  Uranus: '#9fe3e8', Neptune: '#6f8fff', Pluto: '#c9b4a0'
-};
-const DEFAULT_COLOR = '#ffffff';
+// Color genérico para todos los astros. Solo se usa el color que venga
+// de una fuente real (campo `color` del JSON); si no, este mismo para todos.
+const GENERIC_COLOR = '#ffffff';
+const DEFAULT_COLOR = GENERIC_COLOR;
 
-const STAR_IDS = new Set(STARS.map((s) => s.id));
-const DSO_IDS = new Set(DEEP_SKY.map((s) => s.id));
-const DSO_NAMES_ES = Object.fromEntries(DEEP_SKY.map((s) => [s.id, s.es]));
-const STAR_INFO = Object.fromEntries(STARS.map((s) => [s.id, s]));
-const DSO_INFO = Object.fromEntries(DEEP_SKY.map((s) => [s.id, s]));
-
+// Nombres en castellano (solo etiquetas de UI; los datos vienen del JSON)
 const BODY_NAMES_ES = {
   Sun: 'Sol', Moon: 'Luna', Mercury: 'Mercurio', Venus: 'Venus', Mars: 'Marte',
   Jupiter: 'Júpiter', Saturn: 'Saturno', Uranus: 'Urano', Neptune: 'Neptuno',
-  Pluto: 'Plutón', ISS: 'ISS (Estación Espacial)', ...STAR_NAMES_ES, ...DSO_NAMES_ES
+  Pluto: 'Plutón', ...STAR_NAMES_ES
 };
 
 const CARDINALS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE',
@@ -132,15 +118,6 @@ let moonSprite = null;      // sprite de la Luna (para dibujar la fase)
 let selectedRing = null;    // anillo del astro elegido
 let calibRing = null;       // anillo del objetivo de calibración
 
-// Constelaciones
-let constGroup = null;          // grupo Three.js para líneas + etiquetas
-let showConstellations = false; // chip Constelaciones
-
-// ISS
-let issGroup = null;            // grupo Three.js para ISS (sprite + flecha)
-let issTle = null;              // { tleLine1, tleLine2, epoch } desde nebula-astro.json
-let showIss = true;             // siempre visible si está sobre horizonte
-
 let apiCache = null;
 
 // ---------------------------------------------------------------------
@@ -155,8 +132,6 @@ const btnZoomIn = $('btn-zoom-in'), btnZoomOut = $('btn-zoom-out'), btnZoomReset
 const btnTrails = $('btn-trails'), btnBelow = $('btn-below');
 const btnCamera = $('btn-camera'), cameraFeedEl = $('camera-feed');
 const btnCalibrate = $('btn-calibrate'), btnList = $('btn-list');
-const btnConstellations = $('btn-constellations');
-const btnIss = $('btn-iss');
 const crosshairEl = $('crosshair'), calibPanelEl = $('calib-panel');
 const calibTargetEl = $('calib-target'), calibMsgEl = $('calib-msg'), calibWarnEl = $('calib-warn');
 const calibReadoutEl = $('calib-readout');
@@ -553,25 +528,21 @@ function disposeGroupChildren(group) {
 function bodyType(name) {
   if (name === 'Sun') return 'sun';
   if (name === 'Moon') return 'moon';
-  if (name === 'ISS') return 'satellite';
-  if (STAR_IDS.has(name)) return 'star';
-  if (DSO_IDS.has(name)) return 'dso';
   return 'planet';
 }
 
 const TYPE_LABEL_ES = {
   sun: 'Nuestra estrella', moon: 'Satélite natural',
-  planet: 'Planeta', star: 'Estrella', dso: 'Cielo profundo', satellite: 'Satélite artificial'
+  planet: 'Planeta', star: 'Estrella', dso: 'Cielo profundo'
 };
 
 function displayName(body) {
-  return BODY_NAMES_ES[body.name] || body.name;
+  return BODY_NAMES_ES[body.name] || body.label || body.name;
 }
 
 function bodyColor(body) {
-  if (body.color) return body.color;
-  if (body.name === 'ISS') return '#ffd84a';
-  return BODY_COLORS[body.name] || STAR_INFO[body.name]?.col || DSO_INFO[body.name]?.col || DEFAULT_COLOR;
+  // Solamente se usa un color propio si viene de una fuente real (JSON).
+  return body.color || DEFAULT_COLOR;
 }
 
 // ---------------------------------------------------------------------
@@ -715,41 +686,42 @@ function buildSkyBackground() {
 }
 
 // ---------------------------------------------------------------------
-// CIELO LOCAL: estrellas y cielos profundos (posiciones en el momento)
+// CIELO: posiciones locales calculadas con equatorialToHorizontal
 // ---------------------------------------------------------------------
-function computeLocalSky(lat, lon, ms) {
+/**
+ * Recalcula alt/az de todos los astros a partir de su RA/Dec guardada.
+ * Los objetos del catálogo /search vienen en J2000 (se precesan a la fecha);
+ * Sol/Luna/planetas de /positions ya vienen en coordenadas de la fecha.
+ * No hace ninguna petición de red.
+ */
+function recomputeAstroPositions(ms) {
+  if (!lastCoords) return;
   const d = daysFromJ2000(ms);
-  const out = [];
-  const push = (src, type) => {
-    const prec = precessTo(d, src.ra, src.dec);
-    const h = equatorialToHorizontal(prec.ra, prec.dec, lat, lon, d);
-    out.push({
-      name: src.id, type,
-      altitude: h.alt, azimuth: h.az,
-      mag: src.mag, color: src.col, dist: src.dist,
-      local: true
-    });
-  };
-  STARS.forEach((s) => push(s, 'star'));
-  DEEP_SKY.forEach((s) => push(s, 'dso'));
-  return out;
+  for (const a of currentAstros) {
+    if (!Number.isFinite(a.ra) || !Number.isFinite(a.dec)) continue;
+    let ra = a.ra, dec = a.dec;
+    if (a.epoch === 'J2000') {
+      const prec = precessTo(d, ra, dec);
+      ra = prec.ra; dec = prec.dec;
+    }
+    const h = equatorialToHorizontal(ra, dec, lastCoords.lat, lastCoords.lon, d);
+    a.altitude = h.alt;
+    a.azimuth = h.az;
+  }
 }
 
-/** Actualiza posiciones de estrellas/DSO y sus sprites (cada minuto). */
+/** Actualiza posiciones y sprites de todos los astros (cada minuto). */
 function refreshLocalSky(moveSprites = true) {
   if (!lastCoords) return;
-  const now = Date.now();
-  const local = computeLocalSky(lastCoords.lat, lastCoords.lon, now);
-  const byName = Object.fromEntries(local.map((e) => [e.name, e]));
-
-  currentAstros = currentAstros.map((a) => (a.local ? byName[a.name] : a));
+  recomputeAstroPositions(Date.now());
+  const byName = Object.fromEntries(currentAstros.map((e) => [e.name, e]));
 
   if (moveSprites) {
     const dots = {};
     astroGroup.children.forEach((o) => {
       if (o.isSprite && o.userData.isDot && o.userData.bodyName) dots[o.userData.bodyName] = o;
     });
-    for (const e of local) {
+    for (const e of currentAstros) {
       const dot = dots[e.name];
       const pos = sphericalToCartesian(e.altitude, e.azimuth);
       if (dot) dot.position.copy(pos);
@@ -760,12 +732,10 @@ function refreshLocalSky(moveSprites = true) {
     if (selectedName && byName[selectedName]) {
       selectedRing.position.copy(sphericalToCartesian(
         byName[selectedName].altitude, byName[selectedName].azimuth));
+      if (!infoCardEl.classList.contains('hidden')) showInfoCard(byName[selectedName]);
     }
     updateSpriteScales();
   }
-  // Actualizar constelaciones e ISS cada minuto
-  if (showConstellations) createConstellationObjects(lastCoords.lat, lastCoords.lon, now);
-  if (showIss && issTle) createIssObjects(lastCoords.lat, lastCoords.lon, now);
   if (calibActive) updateCalibTargetRing();
 }
 
@@ -944,18 +914,6 @@ function initControls() {
   btnListClose.addEventListener('click', () => listSheetEl.classList.add('hidden'));
   listSearchEl.addEventListener('input', renderListSheet);
 
-  btnConstellations.addEventListener('click', () => {
-    showConstellations = !showConstellations;
-    btnConstellations.classList.toggle('active', showConstellations);
-    redrawConstellations();
-  });
-
-  btnIss.addEventListener('click', () => {
-    showIss = !showIss;
-    btnIss.classList.toggle('active', showIss);
-    redrawIss();
-  });
-
   // Selección con toque (área de toque generosa alrededor del astro)
   let pointerDown = null;
   let lastTapTime = 0;
@@ -1027,133 +985,6 @@ function redrawAstros() {
 }
 
 // ---------------------------------------------------------------------
-// CONSTELACIONES
-// ---------------------------------------------------------------------
-function createConstellationObjects(lat, lon, ms) {
-  if (!constGroup) {
-    constGroup = new THREE.Group();
-    scene.add(constGroup);
-  }
-  disposeGroupChildren(constGroup);
-  if (!showConstellations) return;
-
-  const d = daysFromJ2000(ms);
-  const lineMaterial = new THREE.LineBasicMaterial({
-    color: 0x4a6fa5,
-    transparent: true,
-    opacity: 0.55,
-    depthTest: false
-  });
-
-  CONSTELLATIONS.forEach((c) => {
-    const lines = [];
-    c.lines.forEach(([hip1, hip2]) => {
-      const local = hipPairToLocal(hip1, hip2, lat, lon, ms);
-      if (!local) return;
-      const { p1, p2 } = local;
-      // Solo dibujar si ambos puntos están sobre el horizonte (o showBelow)
-      if (!showBelow && (p1.alt < 0 || p2.alt < 0)) return;
-      const v1 = sphericalToCartesian(p1.alt, p1.az);
-      const v2 = sphericalToCartesian(p2.alt, p2.az);
-      lines.push(v1, v2);
-    });
-    if (lines.length >= 2) {
-      const geom = new THREE.BufferGeometry().setFromPoints(lines);
-      const line = new THREE.LineSegments(geom, lineMaterial);
-      constGroup.add(line);
-    }
-    // Etiqueta centrada (promedio de vértices sobre horizonte)
-    const labelHips = c.lines.flat().filter((hip) => {
-      const h = hipToLocal(hip, lat, lon, ms);
-      return h && (showBelow || h.alt >= 0);
-    });
-    if (labelHips.length >= 2) {
-      let sumX = 0, sumY = 0, sumZ = 0;
-      labelHips.forEach((hip) => {
-        const h = hipToLocal(hip, lat, lon, ms);
-        const v = sphericalToCartesian(h.alt, h.az);
-        sumX += v.x; sumY += v.y; sumZ += v.z;
-      });
-      const cx = sumX / labelHips.length;
-      const cy = sumY / labelHips.length;
-      const cz = sumZ / labelHips.length;
-      const label = createTextSprite(c.nameEs, '#7aa3d8', 13);
-      label.position.set(cx, cy, cz);
-      label.userData.anchor = null;
-      constGroup.add(label);
-    }
-  });
-}
-
-function redrawConstellations() {
-  if (!lastCoords) return;
-  createConstellationObjects(lastCoords.lat, lastCoords.lon, Date.now());
-}
-
-// ---------------------------------------------------------------------
-// ISS
-// ---------------------------------------------------------------------
-function createIssObjects(lat, lon, ms) {
-  if (!issGroup) {
-    issGroup = new THREE.Group();
-    scene.add(issGroup);
-  }
-  disposeGroupChildren(issGroup);
-  if (!showIss || !issTle) return;
-
-  const now = new Date(ms);
-  const pos = issTopocentric(issTle.tleLine1, issTle.tleLine2, lat, lon, now);
-  if (pos.alt < 0) return; // solo si está sobre el horizonte
-
-  // Sprite de la ISS
-  const issSize = 18;
-  const issMat = new THREE.SpriteMaterial({
-    map: createIssTexture(),
-    transparent: true,
-    depthTest: false,
-    opacity: 0.95,
-    sizeAttenuation: true
-  });
-  const issSprite = new THREE.Sprite(issMat);
-  issSprite.scale.set(issSize, issSize, 1);
-  issSprite.position.copy(sphericalToCartesian(pos.alt, pos.az));
-  issSprite.userData.isIss = true;
-  issGroup.add(issSprite);
-
-  // Etiqueta
-  const label = createTextSprite('ISS', '#ffd84a', 12);
-  label.position.copy(sphericalToCartesian(pos.alt, pos.az));
-  label.userData.anchor = issSprite.position.clone();
-  label.userData.dotHalf = issSize / 2;
-  label.userData.isLabel = true;
-  issGroup.add(label);
-
-  // Señalador (si está fuera de vista, se maneja en updateAstroPointer)
-  // Aquí solo creamos el objeto; el puntero genérico lo usará si selectedName === 'ISS'
-}
-
-function redrawIss() {
-  if (!lastCoords) return;
-  createIssObjects(lastCoords.lat, lastCoords.lon, Date.now());
-}
-
-/** Textura simple para la ISS (rectángulo con paneles solares). */
-function createIssTexture() {
-  const size = 128;
-  const c = document.createElement('canvas');
-  c.width = c.height = size;
-  const ctx = c.getContext('2d');
-  // Cuerpo central
-  ctx.fillStyle = '#e0e0e0';
-  ctx.fillRect(size * 0.3, size * 0.4, size * 0.4, size * 0.2);
-  // Paneles solares
-  ctx.fillStyle = '#2a4a7a';
-  ctx.fillRect(size * 0.05, size * 0.45, size * 0.25, size * 0.1);
-  ctx.fillRect(size * 0.7, size * 0.45, size * 0.25, size * 0.1);
-  return new THREE.CanvasTexture(c);
-}
-
-// ---------------------------------------------------------------------
 // CALIBRACIÓN DEL RUMBO
 // ---------------------------------------------------------------------
 // El magnetómetro puede venir desviado (interferencias, declinación
@@ -1162,8 +993,6 @@ function createIssTexture() {
 // astro visible y se corrige la diferencia. Ahora también se puede
 // calibrar con estrellas brillantes y ajustar a mano con pasos de 0.5°.
 const CALIB_PRIORITY_PLANETS = ['Moon', 'Venus', 'Jupiter', 'Saturn', 'Mars', 'Mercury', 'Uranus', 'Neptune', 'Pluto'];
-const CALIB_PRIORITY_STARS = STARS.slice().sort((a, b) => a.mag - b.mag).map((s) => s.id);
-const CALIB_PRIORITY = [...CALIB_PRIORITY_PLANETS, ...CALIB_PRIORITY_STARS, 'Sun'];
 
 const CALIB_MIN_ALT = 3;        // evita el horizonte (refracción, obstáculos)
 const CALIB_MAX_ALT = 75;       // cerca del cenit el azimut es poco fiable
@@ -1248,8 +1077,11 @@ function saveCalibration() {
 
 function calibCandidates() {
   const prio = (a) => {
-    const i = CALIB_PRIORITY.indexOf(a.name);
-    return i === -1 ? 99 : i;
+    const i = CALIB_PRIORITY_PLANETS.indexOf(a.name);
+    if (i !== -1) return i;
+    if (a.name === 'Sun') return 50;
+    if (a.type === 'star') return 20 + (Number.isFinite(a.magnitude) ? a.magnitude : 50);
+    return 80;
   };
   return currentAstros
     .filter((a) => a.type !== 'dso')
@@ -1520,7 +1352,9 @@ function dotSizeFor(a) {
   if (a.type === 'moon') return 10;
   if (a.type === 'planet') return 6.5;
   if (a.type === 'dso') return 6.5;
-  return clamp(3.6 + (2.3 - (a.mag ?? 3)) * 2.4, 3.2, 10);
+  // Si la fuente no da magnitud, tamaño fijo (sin inventar brillo).
+  if (!Number.isFinite(a.magnitude)) return 4.5;
+  return clamp(3.6 + (2.3 - a.magnitude) * 2.4, 3.2, 10);
 }
 
 /** Dibuja el arco diario y marcas horarias (solo Sol, Luna y planetas). */
@@ -1581,7 +1415,7 @@ function createAstroObjects(astros, lat) {
     const isPlanetLike = astro.type === 'sun' || astro.type === 'moon' || astro.type === 'planet';
     // Para no saturar el cielo: solo las estrellas más brillantes llevan etiqueta
     const wantsLabel = isPlanetLike || astro.type === 'dso' ||
-      (astro.type === 'star' && (astro.mag ?? 3) <= 1.6);
+      (astro.type === 'star' && (!Number.isFinite(astro.magnitude) || astro.magnitude <= 1.6));
 
     // Trazado diario (solo cuerpos "movidos")
     if (showTrails && isPlanetLike) addTrace(astro, lat, color, opacity);
@@ -1622,6 +1456,9 @@ function createAstroObjects(astros, lat) {
     astroGroup.add(label);
   });
 
+  // Líneas y nombres de constelaciones (agrupadas por constellation.id)
+  drawConstellations(astros);
+
   // Fase lunar real (si hay Sol y Luna en la lista)
   refreshMoonPhase();
 
@@ -1639,12 +1476,76 @@ function createAstroObjects(astros, lat) {
   updateSpriteScales();
 }
 
+/**
+ * Dibuja constelaciones con las estrellas visibles del catálogo:
+ * - agrupa por constellation.id (dato real de AstronomyAPI /search);
+ * - conecta las estrellas visibles con el árbol de expansión mínima
+ *   (líneas tenues, sin pares de líneas hardcodeados);
+ * - escribe el nombre de la constelación en el centroide visible.
+ */
+function drawConstellations(astros) {
+  const groups = new Map();
+  for (const a of astros) {
+    if (a.type !== 'star' || a.altitude <= 0) continue;
+    const c = a.constellation;
+    const cid = c && (c.id || c.name);
+    if (!cid) continue;
+    if (!groups.has(cid)) {
+      groups.set(cid, { name: (c && c.name) || cid, stars: [] });
+    }
+    groups.get(cid).stars.push(a);
+  }
+
+  const linePositions = [];
+  for (const group of groups.values()) {
+    const stars = group.stars;
+    if (stars.length < 2) continue;
+
+    const pts = stars.map((s) => sphericalToCartesian(s.altitude, s.azimuth, 1));
+    const inTree = new Set([0]);
+    while (inTree.size < stars.length) {
+      let best = null;
+      for (const i of inTree) {
+        for (let j = 0; j < stars.length; j++) {
+          if (inTree.has(j)) continue;
+          const ang = Math.acos(clamp(pts[i].dot(pts[j]), -1, 1));
+          if (!best || ang < best.ang) best = { i, j, ang };
+        }
+      }
+      if (!best) break;
+      inTree.add(best.j);
+      const p1 = sphericalToCartesian(stars[best.i].altitude, stars[best.i].azimuth);
+      const p2 = sphericalToCartesian(stars[best.j].altitude, stars[best.j].azimuth);
+      linePositions.push(p1.x, p1.y, p1.z, p2.x, p2.y, p2.z);
+    }
+
+    // Centroide de las estrellas visibles (dirección media normalizada)
+    let cx = 0, cy = 0, cz = 0;
+    for (const p of pts) { cx += p.x; cy += p.y; cz += p.z; }
+    const len = Math.hypot(cx, cy, cz);
+    if (len > 1e-6) {
+      const label = createTextSprite(group.name, '#7fa6d9');
+      setSpriteBase(label, 26, 6.5, 1);
+      label.material.opacity = 0.65;
+      label.position.copy(new THREE.Vector3(cx / len, cy / len, cz / len)
+        .multiplyScalar(SKY_RADIUS + 1));
+      astroGroup.add(label);
+    }
+  }
+
+  if (linePositions.length) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(linePositions, 3));
+    const lines = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({
+      color: 0x3d5f8a, transparent: true, opacity: 0.35, depthTest: false
+    }));
+    astroGroup.add(lines);
+  }
+}
+
 // ---------------------------------------------------------------------
 // FASE LUNAR (textura y datos)
 // ---------------------------------------------------------------------
-const PLANET_MAG = { Sun: -26.7, Moon: -11.0, Mercury: -0.6, Venus: -4.2, Mars: 1.2,
-  Jupiter: -2.2, Saturn: 0.7, Uranus: 5.6, Neptune: 7.9, Pluto: 13.9 };
-
 function findByName(name) {
   return currentAstros.find((a) => a.name === name) || null;
 }
@@ -1760,51 +1661,22 @@ async function getLocation() {
 }
 
 // ---------------------------------------------------------------------
-// fetchAstros (AstronomyAPI v2) + caché de emergencia sin conexión
+// DATOS DEL CIELO: un solo GET al JSON de GitHub (0 requests a AstronomyAPI)
+// Si el fetch falla, se reutiliza el último JSON descargado (caché local)
+// y las posiciones alt/az se recalculan para la hora y el lugar actuales.
 // ---------------------------------------------------------------------
-function pad2(n) { return String(n).padStart(2, '0'); }
+const OFFLINE_KEY = 'nebula.lastEphemeris';
 
-function extractEntries(json) {
-  const d = json && json.data;
-  if (Array.isArray(d)) {
-    return d.map((it) => ({
-      name: (it.body && it.body.name) || it.name,
-      sample: Array.isArray(it.samples) ? it.samples[0] : null
-    }));
-  }
-  if (d && d.table && Array.isArray(d.table.rows)) {
-    return d.table.rows.map((r) => ({
-      name: r.entry && r.entry.name,
-      sample: Array.isArray(r.cells) ? r.cells[0] : null
-    }));
-  }
-  if (d && Array.isArray(d.rows)) {
-    return d.rows.map((r) => ({
-      name: (r.body && r.body.name) || (r.entry && r.entry.name) || r.name,
-      sample: Array.isArray(r.positions) ? r.positions[0] : null
-    }));
-  }
-  return [];
-}
-
-const OFFLINE_KEY = 'nebula.lastSky';
-
-function saveOfflineCache(astros, lat, lon) {
+function saveRawCache(data) {
   try {
-    localStorage.setItem(OFFLINE_KEY, JSON.stringify({
-      ts: Date.now(), lat, lon, astros, iss: issTle
-    }));
+    localStorage.setItem(OFFLINE_KEY, JSON.stringify({ ts: Date.now(), data }));
   } catch (e) { /* sin almacenamiento */ }
 }
 
-function loadOfflineCache(lat, lon) {
+function loadRawCache() {
   try {
     const o = JSON.parse(localStorage.getItem(OFFLINE_KEY) || 'null');
-    if (!o || !Array.isArray(o.astros)) return null;
-    if (Date.now() - o.ts > 60 * 60 * 1000) return null;              // más de 1 h
-    if (Math.abs(o.lat - lat) > 0.5 || Math.abs(o.lon - lon) > 0.5) return null;
-    // Restaurar ISS TLE del caché offline
-    if (o.iss) issTle = o.iss;
+    if (!o || !o.data || typeof o.data !== 'object') return null;
     return o;
   } catch (e) { return null; }
 }
@@ -1820,98 +1692,44 @@ async function fetchWithTimeout(url, options, ms) {
   }
 }
 
+/**
+ * Devuelve { astros, source, cacheTs }.
+ * source = 'github' (descarga nueva o caché de 5 min) | 'offline' (último fetch guardado).
+ * Lanza error solo si no hay red y tampoco existe un fetch anterior guardado.
+ */
 async function fetchAstros(lat, lon) {
   const key = `${lat.toFixed(2)},${lon.toFixed(2)}`;
   if (apiCache && apiCache.key === key && Date.now() - apiCache.timestamp < CACHE_TTL_MS) {
-    return apiCache.astros;
+    return apiCache.result;
   }
 
-  // 1) Intentar leer del JSON de GitHub (datos precalculados cada 10 min)
-  let result = null;
+  // 1) Leer el JSON de GitHub (datos precalculados por el bot)
   try {
-    result = await fetchFromGitHubJSON(lat, lon);
+    const result = await fetchFromGitHubJSON(lat, lon);
     if (result && result.astros && result.astros.length) {
-      // Guardar TLE de ISS si viene en el JSON
-      if (result.iss) {
-        issTle = result.iss;
-        try { localStorage.setItem('nebula.iss', JSON.stringify(issTle)); } catch (_) {}
-      }
-      apiCache = { key, timestamp: Date.now(), astros: result.astros };
-      saveOfflineCache(result.astros, lat, lon);
-      return result.astros;
+      apiCache = { key, timestamp: Date.now(), result };
+      return result;
     }
   } catch (e) {
-    console.warn('GitHub JSON no disponible, probando API directa:', e.message);
+    console.warn('GitHub JSON no disponible:', e.message);
   }
 
-  // 2) Fallback: llamada directa a AstronomyAPI (comportamiento original)
-  if (!APP_ID || APP_ID.includes('AQUÍ_TU_APP_ID') || !APP_SECRET) {
-    throw new Error('Falta configurar APP_ID y APP_SECRET en app.js.');
+  // 2) Respaldo permitido: usar el último fetch que haya funcionado
+  const cached = loadRawCache();
+  if (cached && cached.data) {
+    const astros = convertEphemerisToLocal(cached.data, lat, lon);
+    if (astros && astros.length) {
+      console.log('Usando el último JSON descargado (offline)');
+      const result = { astros, source: 'offline', cacheTs: cached.ts };
+      apiCache = { key, timestamp: Date.now(), result };
+      return result;
+    }
   }
 
-  const now = new Date();
-  const date = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
-  const time = `${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`;
-
-  const params = new URLSearchParams({
-    latitude: lat.toFixed(6), longitude: lon.toFixed(6), elevation: '0',
-    from_date: date, to_date: date, time
-  });
-  const auth = btoa(`${APP_ID}:${APP_SECRET}`);
-
-  let response;
-  try {
-    response = await fetchWithTimeout(`${API_URL}?${params.toString()}`, {
-      method: 'GET',
-      headers: { Authorization: `Basic ${auth}`, Accept: 'application/json' }
-    }, 15000);
-  } catch (e) {
-    throw new Error('No se pudo conectar con la API. Revisá tu conexión a internet.');
-  }
-
-  if (!response.ok) {
-    const errorMessages = {
-      400: 'Solicitud inválida (400). Revisá los parámetros enviados.',
-      401: 'Credenciales inválidas (401). Revisá APP_ID y APP_SECRET.',
-      403: 'Acceso denegado (403). Revisá APP_ID y APP_SECRET, y que la app esté activa.',
-      404: 'Endpoint no encontrado (404).',
-      422: 'La API rechazó los parámetros (422). Revisá latitud, longitud, fecha y hora.',
-      429: 'Límite de peticiones excedido (429). Esperá un momento.'
-    };
-    throw new Error(errorMessages[response.status] ||
-      (response.status >= 500
-        ? `Error del servidor de la API (${response.status}).`
-        : `Error de la API (${response.status}).`));
-  }
-
-  const json = await response.json();
-
-  astros = extractEntries(json)
-    .filter((e) => e.sample && e.name && e.name !== 'Earth')
-    .map((e) => {
-      const s = e.sample;
-      const horizontal = s.position && s.position.horizontal;
-      const distNode = s.distance || (s.positions && s.positions.distance) || null;
-      const distAU = distNode ? toNumber(distNode.astronomical) : NaN;
-      return {
-        name: e.name,
-        type: bodyType(e.name),
-        altitude: toNumber(horizontal ? horizontal.altitude : s.altitude),
-        azimuth: toNumber(horizontal ? horizontal.azimuth : s.azimuth),
-        distAU: Number.isFinite(distAU) ? distAU : null,
-        local: false
-      };
-    })
-    .filter((a) => Number.isFinite(a.altitude) && Number.isFinite(a.azimuth));
-
-  apiCache = { key, timestamp: Date.now(), astros };
-  saveOfflineCache(astros, lat, lon);
-  return astros;
+  throw new Error('No se pudo obtener datos del cielo. Revisá tu conexión.');
 }
 
-/** Lee nebula-astro.json desde GitHub Raw y convierte RA/Dec -> alt/az local.
- * Devuelve { astros: [...], iss: {...} | null }.
- */
+/** Lee nebula-astro.json desde GitHub Raw y convierte RA/Dec -> alt/az local */
 async function fetchFromGitHubJSON(lat, lon) {
   if (!GITHUB_RAW_URL || GITHUB_RAW_URL.includes('TU_USUARIO')) {
     throw new Error('GITHUB_RAW_URL no configurada');
@@ -1919,66 +1737,104 @@ async function fetchFromGitHubJSON(lat, lon) {
 
   // Cache local del JSON de GitHub (5 min)
   if (githubCache && Date.now() - githubCache.timestamp < 5 * 60 * 1000) {
-    return convertEphemerisToLocal(githubCache.data, lat, lon);
+    const astros = convertEphemerisToLocal(githubCache.data, lat, lon);
+    return astros ? { astros, source: 'github' } : null;
   }
 
   const res = await fetchWithTimeout(GITHUB_RAW_URL, { cache: 'no-store' }, 12000);
   if (!res.ok) throw new Error(`GitHub HTTP ${res.status}`);
 
   const data = await res.json();
-  githubCache = { data, timestamp: Date.now() };
+  const astros = convertEphemerisToLocal(data, lat, lon);
+  if (!astros) return null;
 
-  return convertEphemerisToLocal(data, lat, lon);
+  githubCache = { data, timestamp: Date.now() };
+  saveRawCache(data);
+  return { astros, source: 'github' };
 }
 
 let githubCache = null;
 
-/** Convierte los datos ecuatoriales del JSON a alt/az local.
- * Devuelve { astros: [...], iss: { tleLine1, tleLine2, epoch } | null }.
- */
+function finiteOrNull(v) {
+  const n = toNumber(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+/** Crea un astro local calculando alt/az con equatorialToHorizontal. */
+function astroFromEquatorial(entry, name, type, lat, lon, d, extra = {}) {
+  if (!entry || !Number.isFinite(entry.ra) || !Number.isFinite(entry.dec)) return null;
+  let ra = entry.ra, dec = entry.dec;
+  if (entry.epoch === 'J2000') {
+    const prec = precessTo(d, ra, dec);
+    ra = prec.ra; dec = prec.dec;
+  }
+  const h = equatorialToHorizontal(ra, dec, lat, lon, d);
+  return {
+    name,
+    label: extra.label || entry.label || null,
+    type,
+    ra: entry.ra,
+    dec: entry.dec,
+    epoch: entry.epoch || 'of-date',
+    altitude: h.alt,
+    azimuth: h.az,
+    magnitude: finiteOrNull(entry.magnitude),
+    color: entry.color || null,
+    distanceAU: finiteOrNull(entry.distanceAU),
+    constellation: entry.constellation || null,
+    source: entry.source || 'github'
+  };
+}
+
+/** Convierte los datos ecuatoriales del JSON a alt/az local */
 function convertEphemerisToLocal(data, lat, lon) {
-  if (!data?.bodies) return { astros: null, iss: null };
+  if (!data || typeof data !== 'object') return null;
 
   const now = Date.now();
   const d = daysFromJ2000(now);
   const out = [];
 
-  for (const [name, body] of Object.entries(data.bodies)) {
-    // Prioridad: coordenadas ecuatoriales (RA/Dec) -> convertir a horizontal local
+  // 1) Cuerpos del sistema solar (Sol, Luna, planetas)
+  for (const [name, body] of Object.entries(data.bodies || {})) {
+    let entry = null;
     if (body.equatorial && Number.isFinite(body.equatorial.ra) && Number.isFinite(body.equatorial.dec)) {
-      const h = equatorialToHorizontal(body.equatorial.ra, body.equatorial.dec, lat, lon, d);
-      out.push({
-        name,
-        type: bodyType(name),
-        altitude: h.alt,
-        azimuth: h.az,
-        distAU: body.distanceAU ?? null,
-        magnitude: body.magnitude ?? null,
-        local: false,
-        _source: 'github-equatorial'
-      });
-      continue;
+      entry = {
+        ra: body.equatorial.ra,
+        dec: body.equatorial.dec,
+        epoch: body.epoch || 'of-date',
+        magnitude: body.magnitude,
+        distanceAU: body.distanceAU,
+        source: 'AstronomyAPI /positions'
+      };
+    } else if (body.horizontalGreenwich &&
+      Number.isFinite(body.horizontalGreenwich.alt) &&
+      Number.isFinite(body.horizontalGreenwich.az)) {
+      // Respaldo: pasar horizontal de Greenwich a equatorial y de ahí a local
+      const eq = horizontalToEquatorial(
+        body.horizontalGreenwich.alt, body.horizontalGreenwich.az, 0, 0, d);
+      if (eq) {
+        entry = {
+          ra: eq.ra, dec: eq.dec, epoch: 'of-date',
+          magnitude: body.magnitude, distanceAU: body.distanceAU,
+          source: 'AstronomyAPI /positions'
+        };
+      }
     }
-
-    // Fallback: horizontal de Greenwich (aprox., solo si no hay ecuatorial)
-    if (body.horizontalGreenwich) {
-      out.push({
-        name,
-        type: bodyType(name),
-        altitude: body.horizontalGreenwich.alt,
-        azimuth: body.horizontalGreenwich.az,
-        distAU: body.distanceAU ?? null,
-        magnitude: body.magnitude ?? null,
-        local: false,
-        _source: 'github-greenwich-approx'
-      });
-    }
+    const astro = astroFromEquatorial(entry, name, bodyType(name), lat, lon, d);
+    if (astro) out.push(astro);
   }
 
-  return {
-    astros: out.length ? out : null,
-    iss: data.iss || null
-  };
+  // 2) Estrellas y objetos de cielo profundo (/search)
+  const objects = (data.objects && data.objects.data) ||
+    (data.stars && data.stars.data) || {};
+  for (const [key, obj] of Object.entries(objects)) {
+    const type = obj.type === 'dso' ? 'dso' : 'star';
+    const label = obj.label || null;
+    const astro = astroFromEquatorial(obj, key, type, lat, lon, d, { label });
+    if (astro) out.push(astro);
+  }
+
+  return out.length ? out : null;
 }
 
 // ---------------------------------------------------------------------
@@ -2131,7 +1987,7 @@ function startDeviceOrientation(eventName) {
 // ---------------------------------------------------------------------
 // SELECCIÓN, FICHA Y LISTA DE ASTROS
 // ---------------------------------------------------------------------
-const TAG_ES = { sun: 'Sol', moon: 'Satélite', planet: 'Planeta', star: 'Estrella', dso: 'C. prof.', satellite: 'Satélite' };
+const TAG_ES = { sun: 'Sol', moon: 'Satélite', planet: 'Planeta', star: 'Estrella', dso: 'C. prof.' };
 
 /** Astro más cercano al toque (proyección en pantalla, radio ~38 px). */
 function pickAstroAt(px, py) {
@@ -2153,31 +2009,6 @@ function pickAstroAt(px, py) {
     const sy = ((1 - v.y) / 2) * h;
     const d = Math.hypot(sx - px, sy - py);
     if (d < bestD) { bestD = d; best = a; }
-  }
-  // También comprobar ISS si está visible y sobre el horizonte
-  if (showIss && issTle && issGroup && issGroup.visible) {
-    const issSprite = issGroup.children.find((c) => c.isSprite && c.userData.isIss);
-    if (issSprite) {
-      v.copy(issSprite.position);
-      dirTmp.copy(v).sub(camera.position);
-      if (dirTmp.dot(fwd) > 0) {
-        v.project(camera);
-        if (v.x >= -1.15 && v.x <= 1.15 && v.y >= -1.15 && v.y <= 1.15) {
-          const sx = ((v.x + 1) / 2) * w;
-          const sy = ((1 - v.y) / 2) * h;
-          const d = Math.hypot(sx - px, sy - py);
-          if (d < bestD) {
-            bestD = d;
-            best = { name: 'ISS', type: 'satellite', altitude: issSprite.position.clone().applyQuaternion(camera.quaternion.clone().invert()), azimuth: 0 };
-            // Calcular alt/az reales
-            const now = Date.now();
-            const pos = issTopocentric(issTle.tleLine1, issTle.tleLine2, lastCoords.lat, lastCoords.lon, new Date(now));
-            best.altitude = pos.alt;
-            best.azimuth = pos.az;
-          }
-        }
-      }
-    }
   }
   return best;
 }
@@ -2204,14 +2035,13 @@ function infoCell(label, value) {
 }
 
 function magText(a) {
-  const m = (a.mag != null) ? a.mag : PLANET_MAG[a.name];
-  return m != null ? m.toFixed(1) : '—';
+  // Solo magnitud real provista por la fuente; si no hay, se muestra "—".
+  return Number.isFinite(a.magnitude) ? a.magnitude.toFixed(1) : '—';
 }
 
 function distText(a) {
-  if (a.local && a.dist) return `${a.dist} a.l.`;
-  if (a.distAU != null) return `${a.distAU.toFixed(2)} UA`;
-  return '—';
+  // Solo distancia real de la API (cuerpos del sistema solar, en UA).
+  return Number.isFinite(a.distanceAU) ? `${a.distanceAU.toFixed(2)} UA` : '—';
 }
 
 function showInfoCard(a) {
@@ -2221,23 +2051,14 @@ function showInfoCard(a) {
   infoNameEl.textContent = displayName(a);
   infoTypeEl.textContent = TYPE_LABEL_ES[a.type] || '';
 
-  if (a.name === 'ISS') {
-    // ISS: calcular distancia y velocidad
-    const rangeKm = Math.round(Math.sqrt(
-      Math.pow(6371 + 408, 2) - Math.pow(6371 * Math.cos(a.altitude * Math.PI / 180), 2)
-    ) - 6371 * Math.sin(a.altitude * Math.PI / 180));
-    infoGridEl.innerHTML =
-      infoCell('Altitud', `${a.altitude >= 0 ? '+' : '−'}${Math.abs(a.altitude).toFixed(0)}°`) +
-      infoCell('Azimut', `${a.azimuth.toFixed(0)}° ${cardinalOf(a.azimuth)}`) +
-      infoCell('Distancia', `${rangeKm} km`) +
-      infoCell('Velocidad', '~7.66 km/s');
-  } else {
-    infoGridEl.innerHTML =
-      infoCell('Altitud', `${a.altitude >= 0 ? '+' : '−'}${Math.abs(a.altitude).toFixed(0)}°`) +
-      infoCell('Azimut', `${a.azimuth.toFixed(0)}° ${cardinalOf(a.azimuth)}`) +
-      infoCell('Magnitud', magText(a)) +
-      infoCell('Distancia', distText(a));
-  }
+  infoGridEl.innerHTML =
+    infoCell('Altitud', `${a.altitude >= 0 ? '+' : '−'}${Math.abs(a.altitude).toFixed(0)}°`) +
+    infoCell('Azimut', `${a.azimuth.toFixed(0)}° ${cardinalOf(a.azimuth)}`) +
+    infoCell('Magnitud', magText(a)) +
+    infoCell('Distancia', distText(a)) +
+    (a.constellation && a.constellation.name
+      ? infoCell('Constelación', a.constellation.name)
+      : '');
 
   let note = '';
   if (a.altitude < 0) {
@@ -2252,8 +2073,6 @@ function showInfoCard(a) {
     note = 'Objeto difuso: se observa mejor con binoculares o telescopio.';
   } else if (a.type === 'sun') {
     note = '⚠ Nunca mires directamente al Sol: esta ficha es solo de consulta.';
-  } else if (a.name === 'ISS') {
-    note = 'Estación Espacial Internacional. Orbita a ~408 km. Visible al amanecer/atardecer.';
   }
   infoNoteEl.textContent = note;
   infoNoteEl.classList.toggle('hidden', !note);
@@ -2276,18 +2095,6 @@ function renderListSheet() {
       normalizeSearch(displayName(a)).includes(q) ||
       normalizeSearch(a.name).includes(q));
 
-  // Añadir ISS si está visible y sobre el horizonte
-  if (showIss && issTle) {
-    const now = Date.now();
-    const pos = issTopocentric(issTle.tleLine1, issTle.tleLine2, lastCoords.lat, lastCoords.lon, new Date(now));
-    if (pos.alt >= 0) {
-      const issObj = { name: 'ISS', type: 'satellite', altitude: pos.alt, azimuth: pos.az };
-      if (!q || normalizeSearch('ISS').includes(q) || normalizeSearch('Estación').includes(q)) {
-        sorted.push(issObj);
-      }
-    }
-  }
-
   listBodyEl.innerHTML = '';
   if (!sorted.length) {
     const empty = document.createElement('div');
@@ -2303,7 +2110,7 @@ function renderListSheet() {
     b.innerHTML =
       `<span class="li-dot" style="background:${bodyColor(a)}"></span>` +
       `<span class="li-name">${displayName(a)}</span>` +
-      `<span class="li-tag">${TAG_ES[a.type] || a.type}</span>` +
+      `<span class="li-tag">${TAG_ES[a.type]}</span>` +
       `<span class="li-alt">${a.altitude.toFixed(0)}° · ${cardinalOf(a.azimuth)}</span>`;
     b.addEventListener('click', () => {
       listSheetEl.classList.add('hidden');
@@ -2333,15 +2140,7 @@ function updateAstroPointer() {
     hideAstroPointer();
     return;
   }
-  // Buscar en currentAstros o ISS
-  let a = currentAstros.find((x) => x.name === selectedName);
-  if (!a && selectedName === 'ISS' && showIss && issTle) {
-    const now = Date.now();
-    const pos = issTopocentric(issTle.tleLine1, issTle.tleLine2, lastCoords.lat, lastCoords.lon, new Date(now));
-    if (pos.alt >= 0) {
-      a = { name: 'ISS', type: 'satellite', altitude: pos.alt, azimuth: pos.az };
-    }
-  }
+  const a = currentAstros.find((x) => x.name === selectedName);
   if (!a) {
     hideAstroPointer();
     return;
@@ -2400,8 +2199,6 @@ function updateAstroPointer() {
 const camRight = new THREE.Vector3();
 const camUp = new THREE.Vector3();
 
-let lastIssUpdate = 0;
-
 function animate() {
   requestAnimationFrame(animate);
 
@@ -2418,27 +2215,6 @@ function animate() {
     moonSprite.material.rotation = Math.atan2(d.dot(camUp), d.dot(camRight));
   }
 
-  // Actualizar ISS cada 2 segundos (se mueve ~0.5°/seg)
-  const now = performance.now();
-  if (showIss && issTle && issGroup && now - lastIssUpdate > 2000) {
-    lastIssUpdate = now;
-    const pos = issTopocentric(issTle.tleLine1, issTle.tleLine2, lastCoords.lat, lastCoords.lon, new Date());
-    if (pos.alt >= 0) {
-      const newPos = sphericalToCartesian(pos.alt, pos.az);
-      issGroup.children.forEach((child) => {
-        if (child.isSprite && child.userData.isIss) child.position.copy(newPos);
-        if (child.userData.isLabel) {
-          child.position.copy(newPos);
-          child.userData.anchor.copy(newPos);
-        }
-      });
-    } else {
-      // ISS se puso bajo el horizonte: ocultar grupo
-      issGroup.visible = false;
-    }
-    issGroup.visible = pos.alt >= 0;
-  }
-
   if (calibActive) calibTick();
 
   updateAstroPointer();
@@ -2449,18 +2225,15 @@ function animate() {
 // ---------------------------------------------------------------------
 // ACTUALIZACIONES PERIÓDICAS
 // ---------------------------------------------------------------------
-/** Cada ~5 min: consulta la API (posiciones de Sol, Luna y planetas). */
+/** Cada ~5 min: reintenta el JSON de GitHub (0 requests a AstronomyAPI). */
 function scheduleRefresh() {
   if (refreshTimer) clearInterval(refreshTimer);
   refreshTimer = setInterval(async () => {
     if (!lastCoords) return;
     try {
-      const apiAstros = await fetchAstros(lastCoords.lat, lastCoords.lon);
-      currentAstros = [...apiAstros, ...currentAstros.filter((a) => a.local)];
+      const res = await fetchAstros(lastCoords.lat, lastCoords.lon);
+      currentAstros = res.astros;
       createAstroObjects(currentAstros, lastCoords.lat);
-      // Actualizar ISS y constelaciones tras refrescar efemérides
-      if (showConstellations) createConstellationObjects(lastCoords.lat, lastCoords.lon, Date.now());
-      if (showIss && issTle) createIssObjects(lastCoords.lat, lastCoords.lon, Date.now());
       updateHud();
     } catch (e) {
       console.warn('No se pudo actualizar:', e);
@@ -2468,7 +2241,7 @@ function scheduleRefresh() {
   }, CACHE_TTL_MS + 1000);
 }
 
-/** Cada 1 min: reordina estrellas/DSO por el paso del tiempo sidéreo. */
+/** Cada 1 min: recalcula alt/az de todos los astros (paso del tiempo sidéreo). */
 function scheduleLocalRefresh() {
   if (localTimer) clearInterval(localTimer);
   localTimer = setInterval(() => {
@@ -2493,36 +2266,14 @@ async function main() {
     lastCoords = await getLocation();
 
     setLoadingMsg('Consultando efemérides…');
-    let apiAstros;
-    try {
-      apiAstros = await fetchAstros(lastCoords.lat, lastCoords.lon);
-    } catch (e) {
-      const old = loadOfflineCache(lastCoords.lat, lastCoords.lon);
-      if (!old) throw e;
-      apiAstros = old.astros;
-      showToast(`Sin conexión: mostrando posiciones de hace ${Math.max(1, Math.round((Date.now() - old.ts) / 60000))} min.`, 4200);
+    const data = await fetchAstros(lastCoords.lat, lastCoords.lon);
+    currentAstros = data.astros;
+    if (data.source === 'offline' && data.cacheTs) {
+      const mins = Math.max(1, Math.round((Date.now() - data.cacheTs) / 60000));
+      showToast(`Sin conexión: usando los últimos datos descargados (hace ${mins} min). Calibrá el rumbo si hace falta.`, 5000);
     }
-
-    currentAstros = [...apiAstros, ...computeLocalSky(lastCoords.lat, lastCoords.lon, Date.now())];
     createAstroObjects(currentAstros, lastCoords.lat);
     buildSkyBackground();
-
-    // Cargar TLE de ISS desde el JSON de efemérides (si está disponible)
-    if (apiAstros && apiAstros.iss) {
-      issTle = apiAstros.iss;
-      // Guardar en localStorage como respaldo
-      try { localStorage.setItem('nebula.iss', JSON.stringify(issTle)); } catch (_) {}
-    } else {
-      // Intentar recuperar de localStorage
-      try {
-        const saved = localStorage.getItem('nebula.iss');
-        if (saved) issTle = JSON.parse(saved);
-      } catch (_) {}
-    }
-
-    // Crear constelaciones e ISS iniciales
-    if (showConstellations) createConstellationObjects(lastCoords.lat, lastCoords.lon, Date.now());
-    if (showIss && issTle) createIssObjects(lastCoords.lat, lastCoords.lon, Date.now());
 
     setLoadingMsg('Iniciando sensores…');
     sensorIsAbsolute = false;
