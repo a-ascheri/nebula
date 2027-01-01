@@ -1,5 +1,5 @@
 {
-  "timestamp": "2027-01-01T17:13:45.135Z",
+  "timestamp": "2027-01-01T17:23:24.347Z",
   "source": "AstronomyAPI v2",
   "referenceLocation": {
     "latitude": 0,
@@ -14,8 +14,8 @@
       },
       "epoch": "of-date",
       "horizontalGreenwich": {
-        "alt": 11.52,
-        "az": 246.53
+        "alt": 9.33,
+        "az": 246.7
       },
       "magnitude": -26.77861,
       "distanceAU": 0.98333
@@ -23,44 +23,44 @@
     "Moon": {
       "name": "Moon",
       "equatorial": {
-        "ra": 208.79999999999995,
-        "dec": -16.98
+        "ra": 208.95000000000005,
+        "dec": -17
       },
       "epoch": "of-date",
       "horizontalGreenwich": {
-        "alt": -55.96,
-        "az": 238.06
+        "alt": -57.9,
+        "az": 236.08
       },
-      "magnitude": -9.14228,
-      "distanceAU": 0.00267
+      "magnitude": -9.13841,
+      "distanceAU": 0.00268
     },
     "Mercury": {
       "name": "Mercury",
       "equatorial": {
         "ra": 281.70000000000005,
-        "dec": -24.77
+        "dec": -24.76
       },
       "epoch": "of-date",
       "horizontalGreenwich": {
-        "alt": 11.52,
-        "az": 244.73
+        "alt": 9.35,
+        "az": 244.92
       },
-      "magnitude": -1.32829,
-      "distanceAU": 1.43883
+      "magnitude": -1.32834,
+      "distanceAU": 1.43882
     },
     "Venus": {
       "name": "Venus",
       "equatorial": {
         "ra": 232.35000000000002,
-        "dec": -15.44
+        "dec": -15.45
       },
       "epoch": "of-date",
       "horizontalGreenwich": {
-        "alt": -34.92,
-        "az": 250.83
+        "alt": -37.21,
+        "az": 250.24
       },
-      "magnitude": -4.5864,
-      "distanceAU": 0.65884
+      "magnitude": -4.58633,
+      "distanceAU": 0.65889
     },
     "Mars": {
       "name": "Mars",
@@ -70,11 +70,11 @@
       },
       "epoch": "of-date",
       "horizontalGreenwich": {
-        "alt": -69.91,
-        "az": 56.38
+        "alt": -67.84,
+        "az": 59.72
       },
-      "magnitude": -0.15332,
-      "distanceAU": 0.90819
+      "magnitude": -0.15348,
+      "distanceAU": 0.90814
     },
     "Jupiter": {
       "name": "Jupiter",
@@ -84,11 +84,11 @@
       },
       "epoch": "of-date",
       "horizontalGreenwich": {
-        "alt": -56.53,
-        "az": 64.6
+        "alt": -54.32,
+        "az": 66.08
       },
-      "magnitude": -2.41302,
-      "distanceAU": 4.59883
+      "magnitude": -2.41306,
+      "distanceAU": 4.59876
     },
     "Saturn": {
       "name": "Saturn",
@@ -98,11 +98,11 @@
       },
       "epoch": "of-date",
       "horizontalGreenwich": {
-        "alt": 80.87,
-        "az": 83.31
+        "alt": 83.26,
+        "az": 80.93
       },
-      "magnitude": 0.72268,
-      "distanceAU": 9.40135
+      "magnitude": 0.72269,
+      "distanceAU": 9.40146
     },
     "Uranus": {
       "name": "Uranus",
@@ -112,11 +112,11 @@
       },
       "epoch": "of-date",
       "horizontalGreenwich": {
-        "alt": 27.36,
-        "az": 66.81
+        "alt": 29.57,
+        "az": 66.29
       },
-      "magnitude": 5.60946,
-      "distanceAU": 18.64814
+      "magnitude": 5.60947,
+      "distanceAU": 18.64821
     },
     "Neptune": {
       "name": "Neptune",
@@ -126,11 +126,11 @@
       },
       "epoch": "of-date",
       "horizontalGreenwich": {
-        "alt": 87.37,
-        "az": 102.69
+        "alt": 89.41,
+        "az": 166.09
       },
-      "magnitude": 7.89361,
-      "distanceAU": 30.01938
+      "magnitude": 7.89362,
+      "distanceAU": 30.01949
     },
     "Pluto": {
       "name": "Pluto",
@@ -140,15 +140,15 @@
       },
       "epoch": "of-date",
       "horizontalGreenwich": {
-        "alt": 34.67,
-        "az": 241.27
+        "alt": 32.54,
+        "az": 242.03
       },
       "magnitude": 14.60298,
-      "distanceAU": 36.57285
+      "distanceAU": 36.5729
     }
   },
   "objects": {
-    "timestamp": "2027-01-01T17:13:45.758Z",
+    "timestamp": "2027-01-01T17:23:24.816Z",
     "source": "AstronomyAPI v2 /search",
     "data": {
       "Betelgeuse": {
