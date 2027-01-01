@@ -1,5 +1,5 @@
 {
-  "timestamp": "2027-01-01T06:12:39.264Z",
+  "timestamp": "2027-01-01T06:20:13.112Z",
   "source": "AstronomyAPI v2",
   "referenceLocation": {
     "latitude": 0,
@@ -9,113 +9,2388 @@
     "Sun": {
       "name": "Sun",
       "equatorial": {
-        "ra": 281.2115000173801,
-        "dec": -23.008279870847204
+        "ra": 281.0999999999999,
+        "dec": -23.04
       },
+      "epoch": "of-date",
       "horizontalGreenwich": {
-        "alt": 2.42,
-        "az": 113.03
-      }
+        "alt": 4.08,
+        "az": 113.07
+      },
+      "magnitude": -26.77861,
+      "distanceAU": 0.98334
     },
     "Moon": {
       "name": "Moon",
       "equatorial": {
-        "ra": 204.30562138867379,
-        "dec": -15.378445930929322
+        "ra": 204,
+        "dec": -15.27
       },
+      "epoch": "of-date",
       "horizontalGreenwich": {
-        "alt": 71.47,
-        "az": 146.56
-      }
+        "alt": 72.41,
+        "az": 151.51
+      },
+      "magnitude": -9.39834,
+      "distanceAU": 0.00258
     },
     "Mercury": {
       "name": "Mercury",
       "equatorial": {
-        "ra": 281.0763996789683,
-        "dec": -24.76461455420082
+        "ra": 280.95000000000005,
+        "dec": -24.79
       },
+      "epoch": "of-date",
       "horizontalGreenwich": {
-        "alt": 2.51,
-        "az": 114.79
-      }
+        "alt": 4.15,
+        "az": 114.83
+      },
+      "magnitude": -1.32323,
+      "distanceAU": 1.43988
     },
     "Venus": {
       "name": "Venus",
       "equatorial": {
-        "ra": 232.2250243453019,
-        "dec": -15.426177458915186
+        "ra": 231.89999999999998,
+        "dec": -15.34
       },
+      "epoch": "of-date",
       "horizontalGreenwich": {
-        "alt": 49.08,
-        "az": 113.96
-      }
+        "alt": 50.8,
+        "az": 114.89
+      },
+      "magnitude": -4.59108,
+      "distanceAU": 0.65533
     },
     "Mars": {
       "name": "Mars",
       "equatorial": {
-        "ra": 162.7089103869215,
-        "dec": 10.889352193241258
+        "ra": 162.29999999999995,
+        "dec": 11.04
       },
+      "epoch": "of-date",
       "horizontalGreenwich": {
-        "alt": 57.2,
-        "az": 290.41
-      }
+        "alt": 55.42,
+        "az": 289.44
+      },
+      "magnitude": -0.14269,
+      "distanceAU": 0.9117
     },
     "Jupiter": {
       "name": "Jupiter",
       "equatorial": {
-        "ra": 148.99964903404714,
-        "dec": 13.580331382302454
+        "ra": 148.64999999999998,
+        "dec": 13.71
       },
+      "epoch": "of-date",
       "horizontalGreenwich": {
-        "alt": 43.57,
-        "az": 288.91
-      }
+        "alt": 41.78,
+        "az": 288.35
+      },
+      "magnitude": -2.41035,
+      "distanceAU": 4.60386
     },
     "Saturn": {
       "name": "Saturn",
       "equatorial": {
-        "ra": 8.586311226611201,
-        "dec": 1.059790500071592
+        "ra": 8.25,
+        "dec": 0.9
       },
+      "epoch": "of-date",
       "horizontalGreenwich": {
-        "alt": -84.64,
-        "az": 78.58
-      }
+        "alt": -82.76,
+        "az": 81.56
+      },
+      "magnitude": 0.72144,
+      "distanceAU": 9.39391
     },
     "Uranus": {
       "name": "Uranus",
       "equatorial": {
-        "ra": 60.60931379428382,
-        "dec": 20.592834116989422
+        "ra": 59.85000000000002,
+        "dec": 20.4
       },
+      "epoch": "of-date",
       "horizontalGreenwich": {
-        "alt": -39.88,
-        "az": 297.28
-      }
+        "alt": -41.57,
+        "az": 298.05
+      },
+      "magnitude": 5.60886,
+      "distanceAU": 18.64338
     },
     "Neptune": {
       "name": "Neptune",
       "equatorial": {
-        "ra": 2.044992467507882,
-        "dec": -0.5830702004557603
+        "ra": 1.8000000000000114,
+        "dec": -0.73
       },
+      "epoch": "of-date",
       "horizontalGreenwich": {
-        "alt": -78.19,
-        "az": 92.85
-      }
+        "alt": -76.28,
+        "az": 92.46
+      },
+      "magnitude": 7.89305,
+      "distanceAU": 30.01168
     },
     "Pluto": {
       "name": "Pluto",
       "equatorial": {
-        "ra": 307.2641894005769,
-        "dec": -23.382361067873884
+        "ra": 307.3499999999999,
+        "dec": -23.39
       },
+      "epoch": "of-date",
       "horizontalGreenwich": {
-        "alt": -21.4,
-        "az": 115.23
-      }
+        "alt": -19.67,
+        "az": 114.92
+      },
+      "magnitude": 14.6032,
+      "distanceAU": 36.56942
     }
   },
-  "iss": null
+  "objects": {
+    "timestamp": "2027-01-01T06:24:42.220Z",
+    "source": "AstronomyAPI v2 /search",
+    "data": {
+      "Betelgeuse": {
+        "id": "Betelgeuse",
+        "name": "Betelgeuse",
+        "type": "star",
+        "ra": 88.80000000000001,
+        "dec": 7.41,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "ori",
+          "name": "Orion"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Betelgeuse"
+      },
+      "Rigel": {
+        "id": "Rigel",
+        "name": "Rigel",
+        "type": "star",
+        "ra": 78.60000000000002,
+        "dec": -8.2,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "ori",
+          "name": "Orion"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Rigel"
+      },
+      "Bellatrix": {
+        "id": "Bellatrix",
+        "name": "Bellatrix",
+        "type": "star",
+        "ra": 81.30000000000001,
+        "dec": 6.35,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "ori",
+          "name": "Orion"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Bellatrix"
+      },
+      "Mintaka": {
+        "id": "Mintaka",
+        "name": "Mintaka",
+        "type": "star",
+        "ra": 82.94999999999999,
+        "dec": -0.3,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "ori",
+          "name": "Orion"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Mintaka"
+      },
+      "Alnilam": {
+        "id": "Alnilam",
+        "name": "Alnilam",
+        "type": "star",
+        "ra": 84,
+        "dec": -1.2,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "ori",
+          "name": "Orion"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Alnilam"
+      },
+      "Alnitak": {
+        "id": "Alnitak",
+        "name": "Alnitak",
+        "type": "star",
+        "ra": 85.19999999999999,
+        "dec": -1.94,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "ori",
+          "name": "Orion"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Alnitak"
+      },
+      "Sirius": {
+        "id": "Sirius",
+        "name": "Sirius",
+        "type": "star",
+        "ra": 101.25,
+        "dec": -16.72,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "cma",
+          "name": "Canis Major"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Sirius"
+      },
+      "Adhara": {
+        "id": "Adhara",
+        "name": "Adhara",
+        "type": "star",
+        "ra": 104.69999999999999,
+        "dec": -28.97,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "cma",
+          "name": "Canis Major"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Adhara"
+      },
+      "Wezen": {
+        "id": "Wezen",
+        "name": "Wezen",
+        "type": "star",
+        "ra": 107.10000000000002,
+        "dec": -26.39,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "cma",
+          "name": "Canis Major"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Wezen"
+      },
+      "Mirzam": {
+        "id": "Mirzam",
+        "name": "Mirzam",
+        "type": "star",
+        "ra": 95.69999999999999,
+        "dec": -17.96,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "cma",
+          "name": "Canis Major"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Mirzam"
+      },
+      "Procyon": {
+        "id": "Procyon",
+        "name": "Procyon",
+        "type": "star",
+        "ra": 114.89999999999998,
+        "dec": 5.22,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "cmi",
+          "name": "Canis Minor"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Procyon"
+      },
+      "Gomeisa": {
+        "id": "Gomeisa",
+        "name": "Gomeisa",
+        "type": "star",
+        "ra": 111.75,
+        "dec": 8.29,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "cmi",
+          "name": "Canis Minor"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Gomeisa"
+      },
+      "Canopus": {
+        "id": "Canopus",
+        "name": "Canopus",
+        "type": "star",
+        "ra": 96,
+        "dec": -52.7,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "car",
+          "name": "Carina"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Canopus"
+      },
+      "Miaplacidus": {
+        "id": "Miaplacidus",
+        "name": "Miaplacidus",
+        "type": "star",
+        "ra": 138.3,
+        "dec": -69.72,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "car",
+          "name": "Carina"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Miaplacidus"
+      },
+      "Avior": {
+        "id": "Avior",
+        "name": "Avior",
+        "type": "star",
+        "ra": 125.70000000000005,
+        "dec": -59.51,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "car",
+          "name": "Carina"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Avior"
+      },
+      "Rigil Kentaurus": {
+        "id": "Rigil Kentaurus",
+        "name": "Rigil Kentaurus",
+        "type": "star",
+        "ra": 219.89999999999998,
+        "dec": -60.83,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "cen",
+          "name": "Centaurus"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Rigil Kentaurus"
+      },
+      "Hadar": {
+        "id": "Hadar",
+        "name": "Hadar",
+        "type": "star",
+        "ra": 210.89999999999998,
+        "dec": -60.37,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "cen",
+          "name": "Centaurus"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Hadar"
+      },
+      "Menkent": {
+        "id": "Menkent",
+        "name": "Menkent",
+        "type": "star",
+        "ra": 211.64999999999998,
+        "dec": -36.37,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "cen",
+          "name": "Centaurus"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Menkent"
+      },
+      "Muhlifain": {
+        "id": "Muhlifain",
+        "name": "Muhlifain",
+        "type": "star",
+        "ra": 190.35000000000002,
+        "dec": -48.96,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "cen",
+          "name": "Centaurus"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Muhlifain"
+      },
+      "Acrux": {
+        "id": "Acrux",
+        "name": "Acrux",
+        "type": "star",
+        "ra": 186.60000000000002,
+        "dec": -63.1,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "cru",
+          "name": "Crux"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Acrux"
+      },
+      "Mimosa": {
+        "id": "Mimosa",
+        "name": "Mimosa",
+        "type": "star",
+        "ra": 192,
+        "dec": -59.69,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "cru",
+          "name": "Crux"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Mimosa"
+      },
+      "Gacrux": {
+        "id": "Gacrux",
+        "name": "Gacrux",
+        "type": "star",
+        "ra": 187.79999999999995,
+        "dec": -57.11,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "cru",
+          "name": "Crux"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Gacrux"
+      },
+      "Imai": {
+        "id": "Imai",
+        "name": "Imai",
+        "type": "star",
+        "ra": 183.75,
+        "dec": -58.75,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "cru",
+          "name": "Crux"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Imai"
+      },
+      "Antares": {
+        "id": "Antares",
+        "name": "Antares",
+        "type": "star",
+        "ra": 247.3499999999999,
+        "dec": -26.43,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "sco",
+          "name": "Scorpius"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Antares"
+      },
+      "Shaula": {
+        "id": "Shaula",
+        "name": "Shaula",
+        "type": "star",
+        "ra": 263.4,
+        "dec": -37.1,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "sco",
+          "name": "Scorpius"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Shaula"
+      },
+      "Sargas": {
+        "id": "Sargas",
+        "name": "Sargas",
+        "type": "star",
+        "ra": 264.29999999999995,
+        "dec": -43,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "sco",
+          "name": "Scorpius"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Sargas"
+      },
+      "Dschubba": {
+        "id": "Dschubba",
+        "name": "Dschubba",
+        "type": "star",
+        "ra": 240.1500000000001,
+        "dec": -22.62,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "sco",
+          "name": "Scorpius"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Dschubba"
+      },
+      "Kaus Australis": {
+        "id": "Kaus Australis",
+        "name": "Kaus Australis",
+        "type": "star",
+        "ra": 276,
+        "dec": -34.38,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "sgr",
+          "name": "Sagittarius"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Kaus Australis"
+      },
+      "Kaus Media": {
+        "id": "Kaus Media",
+        "name": "Kaus Media",
+        "type": "star",
+        "ra": 275.25,
+        "dec": -29.83,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "sgr",
+          "name": "Sagittarius"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Kaus Media"
+      },
+      "Kaus Borealis": {
+        "id": "Kaus Borealis",
+        "name": "Kaus Borealis",
+        "type": "star",
+        "ra": 277.04999999999995,
+        "dec": -25.42,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "sgr",
+          "name": "Sagittarius"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Kaus Borealis"
+      },
+      "Nunki": {
+        "id": "Nunki",
+        "name": "Nunki",
+        "type": "star",
+        "ra": 283.79999999999995,
+        "dec": -26.3,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "sgr",
+          "name": "Sagittarius"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Nunki"
+      },
+      "Dubhe": {
+        "id": "Dubhe",
+        "name": "Dubhe",
+        "type": "star",
+        "ra": 165.89999999999998,
+        "dec": 61.75,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "uma",
+          "name": "Ursa Major"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Dubhe"
+      },
+      "Merak": {
+        "id": "Merak",
+        "name": "Merak",
+        "type": "star",
+        "ra": 165.45000000000005,
+        "dec": 56.38,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "uma",
+          "name": "Ursa Major"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Merak"
+      },
+      "Phecda": {
+        "id": "Phecda",
+        "name": "Phecda",
+        "type": "star",
+        "ra": 178.5,
+        "dec": 53.69,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "uma",
+          "name": "Ursa Major"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Phecda"
+      },
+      "Megrez": {
+        "id": "Megrez",
+        "name": "Megrez",
+        "type": "star",
+        "ra": 183.89999999999998,
+        "dec": 57.03,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "uma",
+          "name": "Ursa Major"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Megrez"
+      },
+      "Alioth": {
+        "id": "Alioth",
+        "name": "Alioth",
+        "type": "star",
+        "ra": 193.5,
+        "dec": 55.96,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "uma",
+          "name": "Ursa Major"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Alioth"
+      },
+      "Mizar": {
+        "id": "Mizar",
+        "name": "Mizar",
+        "type": "star",
+        "ra": 201,
+        "dec": 54.93,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "uma",
+          "name": "Ursa Major"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Mizar"
+      },
+      "Alkaid": {
+        "id": "Alkaid",
+        "name": "Alkaid",
+        "type": "star",
+        "ra": 206.85000000000002,
+        "dec": 49.31,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "uma",
+          "name": "Ursa Major"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Alkaid"
+      },
+      "Polaris": {
+        "id": "Polaris",
+        "name": "Polaris",
+        "type": "star",
+        "ra": 37.94999999999999,
+        "dec": 89.26,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "umi",
+          "name": "Ursa Minor"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Polaris"
+      },
+      "Kochab": {
+        "id": "Kochab",
+        "name": "Kochab",
+        "type": "star",
+        "ra": 222.75,
+        "dec": 74.16,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "umi",
+          "name": "Ursa Minor"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Kochab"
+      },
+      "Regulus": {
+        "id": "Regulus",
+        "name": "Regulus",
+        "type": "star",
+        "ra": 152.10000000000002,
+        "dec": 11.97,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "leo",
+          "name": "Leo"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Regulus"
+      },
+      "Denebola": {
+        "id": "Denebola",
+        "name": "Denebola",
+        "type": "star",
+        "ra": 177.29999999999995,
+        "dec": 14.57,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "leo",
+          "name": "Leo"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Denebola"
+      },
+      "Algieba": {
+        "id": "Algieba",
+        "name": "Algieba",
+        "type": "star",
+        "ra": 154.95000000000005,
+        "dec": 19.84,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "leo",
+          "name": "Leo"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Algieba"
+      },
+      "Zosma": {
+        "id": "Zosma",
+        "name": "Zosma",
+        "type": "star",
+        "ra": 168.60000000000002,
+        "dec": 20.52,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "leo",
+          "name": "Leo"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Zosma"
+      },
+      "Aldebaran": {
+        "id": "Aldebaran",
+        "name": "Aldebaran",
+        "type": "star",
+        "ra": 69,
+        "dec": 16.51,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "tau",
+          "name": "Taurus"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Aldebaran"
+      },
+      "Elnath": {
+        "id": "Elnath",
+        "name": "Elnath",
+        "type": "star",
+        "ra": 81.60000000000002,
+        "dec": 28.61,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "tau",
+          "name": "Taurus"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Elnath"
+      },
+      "Alcyone": {
+        "id": "Alcyone",
+        "name": "Alcyone",
+        "type": "star",
+        "ra": 56.85000000000002,
+        "dec": 24.11,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "tau",
+          "name": "Taurus"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Alcyone"
+      },
+      "Atlas": {
+        "id": "Atlas",
+        "name": "Atlas",
+        "type": "star",
+        "ra": 57.30000000000001,
+        "dec": 24.05,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "tau",
+          "name": "Taurus"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Atlas"
+      },
+      "Spica": {
+        "id": "Spica",
+        "name": "Spica",
+        "type": "star",
+        "ra": 201.29999999999995,
+        "dec": -11.16,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "vir",
+          "name": "Virgo"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Spica"
+      },
+      "Porrima": {
+        "id": "Porrima",
+        "name": "Porrima",
+        "type": "star",
+        "ra": 190.35000000000002,
+        "dec": -1.45,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "vir",
+          "name": "Virgo"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Porrima"
+      },
+      "Vindemiatrix": {
+        "id": "Vindemiatrix",
+        "name": "Vindemiatrix",
+        "type": "star",
+        "ra": 195.60000000000002,
+        "dec": 10.96,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "vir",
+          "name": "Virgo"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Vindemiatrix"
+      },
+      "Zubenelgenubi": {
+        "id": "Zubenelgenubi",
+        "name": "Zubenelgenubi",
+        "type": "star",
+        "ra": 222.60000000000002,
+        "dec": -16,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "lib",
+          "name": "Libra"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Zubenelgenubi"
+      },
+      "Zubeneschamali": {
+        "id": "Zubeneschamali",
+        "name": "Zubeneschamali",
+        "type": "star",
+        "ra": 229.20000000000005,
+        "dec": -9.38,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "lib",
+          "name": "Libra"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Zubeneschamali"
+      },
+      "Vega": {
+        "id": "Vega",
+        "name": "Vega",
+        "type": "star",
+        "ra": 279.29999999999995,
+        "dec": 38.78,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "lyr",
+          "name": "Lyra"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Vega"
+      },
+      "Sheliak": {
+        "id": "Sheliak",
+        "name": "Sheliak",
+        "type": "star",
+        "ra": 282.45000000000005,
+        "dec": 33.36,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "lyr",
+          "name": "Lyra"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Sheliak"
+      },
+      "Sulafat": {
+        "id": "Sulafat",
+        "name": "Sulafat",
+        "type": "star",
+        "ra": 284.70000000000005,
+        "dec": 32.69,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "lyr",
+          "name": "Lyra"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Sulafat"
+      },
+      "Altair": {
+        "id": "Altair",
+        "name": "Altair",
+        "type": "star",
+        "ra": 297.75,
+        "dec": 8.87,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "aql",
+          "name": "Aquila"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Altair"
+      },
+      "Tarazed": {
+        "id": "Tarazed",
+        "name": "Tarazed",
+        "type": "star",
+        "ra": 296.54999999999995,
+        "dec": 10.61,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "aql",
+          "name": "Aquila"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Tarazed"
+      },
+      "Alshain": {
+        "id": "Alshain",
+        "name": "Alshain",
+        "type": "star",
+        "ra": 298.79999999999995,
+        "dec": 6.41,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "aql",
+          "name": "Aquila"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Alshain"
+      },
+      "Deneb": {
+        "id": "Deneb",
+        "name": "Deneb",
+        "type": "star",
+        "ra": 310.35,
+        "dec": 45.28,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "cyg",
+          "name": "Cygnus"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Deneb"
+      },
+      "Sadr": {
+        "id": "Sadr",
+        "name": "Sadr",
+        "type": "star",
+        "ra": 305.54999999999995,
+        "dec": 40.26,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "cyg",
+          "name": "Cygnus"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Sadr"
+      },
+      "Gienah": {
+        "id": "Gienah",
+        "name": "Gienah",
+        "type": "star",
+        "ra": 183.89999999999998,
+        "dec": -17.54,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "crv",
+          "name": "Corvus"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Gienah"
+      },
+      "Albireo": {
+        "id": "Albireo",
+        "name": "Albireo",
+        "type": "star",
+        "ra": 292.6500000000001,
+        "dec": 27.96,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "cyg",
+          "name": "Cygnus"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Albireo"
+      },
+      "Schedar": {
+        "id": "Schedar",
+        "name": "Schedar",
+        "type": "star",
+        "term": "Schedar",
+        "missing": true,
+        "attemptedAt": "2027-01-01T06:22:21.283Z"
+      },
+      "Caph": {
+        "id": "Caph",
+        "name": "Caph",
+        "type": "star",
+        "ra": 2.25,
+        "dec": 59.15,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "cas",
+          "name": "Cassiopeia"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Caph"
+      },
+      "Ruchbah": {
+        "id": "Ruchbah",
+        "name": "Ruchbah",
+        "type": "star",
+        "ra": 21.44999999999999,
+        "dec": 60.24,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "cas",
+          "name": "Cassiopeia"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Ruchbah"
+      },
+      "Alpheratz": {
+        "id": "Alpheratz",
+        "name": "Alpheratz",
+        "type": "star",
+        "ra": 2.1000000000000227,
+        "dec": 29.09,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "and",
+          "name": "Andromeda"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Alpheratz"
+      },
+      "Mirach": {
+        "id": "Mirach",
+        "name": "Mirach",
+        "type": "star",
+        "ra": 17.399999999999977,
+        "dec": 35.62,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "and",
+          "name": "Andromeda"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Mirach"
+      },
+      "Almach": {
+        "id": "Almach",
+        "name": "Almach",
+        "type": "star",
+        "ra": 30.899999999999977,
+        "dec": 42.33,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "and",
+          "name": "Andromeda"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Almach"
+      },
+      "Mirfak": {
+        "id": "Mirfak",
+        "name": "Mirfak",
+        "type": "star",
+        "ra": 51.14999999999998,
+        "dec": 49.86,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "per",
+          "name": "Perseus"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Mirfak"
+      },
+      "Algol": {
+        "id": "Algol",
+        "name": "Algol",
+        "type": "star",
+        "ra": 47.10000000000002,
+        "dec": 40.96,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "per",
+          "name": "Perseus"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Algol"
+      },
+      "Capella": {
+        "id": "Capella",
+        "name": "Capella",
+        "type": "star",
+        "ra": 79.19999999999999,
+        "dec": 46,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "aur",
+          "name": "Auriga"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Capella"
+      },
+      "Menkalinan": {
+        "id": "Menkalinan",
+        "name": "Menkalinan",
+        "type": "star",
+        "ra": 89.85000000000002,
+        "dec": 44.95,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "aur",
+          "name": "Auriga"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Menkalinan"
+      },
+      "Pollux": {
+        "id": "Pollux",
+        "name": "Pollux",
+        "type": "star",
+        "ra": 116.39999999999998,
+        "dec": 28.03,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "gem",
+          "name": "Gemini"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Pollux"
+      },
+      "Castor": {
+        "id": "Castor",
+        "name": "Castor",
+        "type": "star",
+        "ra": 113.69999999999999,
+        "dec": 31.89,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "gem",
+          "name": "Gemini"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Castor"
+      },
+      "Alhena": {
+        "id": "Alhena",
+        "name": "Alhena",
+        "type": "star",
+        "ra": 99.44999999999999,
+        "dec": 16.4,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "gem",
+          "name": "Gemini"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Alhena"
+      },
+      "Arcturus": {
+        "id": "Arcturus",
+        "name": "Arcturus",
+        "type": "star",
+        "ra": 213.89999999999998,
+        "dec": 19.18,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "boo",
+          "name": "Boötes"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Arcturus"
+      },
+      "Izar": {
+        "id": "Izar",
+        "name": "Izar",
+        "type": "star",
+        "ra": 221.25,
+        "dec": 27.07,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "boo",
+          "name": "Boötes"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Izar"
+      },
+      "Rasalhague": {
+        "id": "Rasalhague",
+        "name": "Rasalhague",
+        "type": "star",
+        "ra": 263.70000000000005,
+        "dec": 12.56,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "oph",
+          "name": "Ophiuchus"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Rasalhague"
+      },
+      "Sabik": {
+        "id": "Sabik",
+        "name": "Sabik",
+        "type": "star",
+        "ra": 257.54999999999995,
+        "dec": -15.72,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "oph",
+          "name": "Ophiuchus"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Sabik"
+      },
+      "Cebalrai": {
+        "id": "Cebalrai",
+        "name": "Cebalrai",
+        "type": "star",
+        "ra": 265.79999999999995,
+        "dec": 4.57,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "oph",
+          "name": "Ophiuchus"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Cebalrai"
+      },
+      "Deneb Algedi": {
+        "id": "Deneb Algedi",
+        "name": "Deneb Algedi",
+        "type": "star",
+        "ra": 326.70000000000005,
+        "dec": -16.13,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "cap",
+          "name": "Capricornus"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Deneb Algedi"
+      },
+      "Algedi": {
+        "id": "Algedi",
+        "name": "Algedi",
+        "type": "star",
+        "ra": 304.5,
+        "dec": -12.54,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "cap",
+          "name": "Capricornus"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Algedi"
+      },
+      "Nashira": {
+        "id": "Nashira",
+        "name": "Nashira",
+        "type": "star",
+        "ra": 325.04999999999995,
+        "dec": -16.66,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "cap",
+          "name": "Capricornus"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Nashira"
+      },
+      "Sadalmelik": {
+        "id": "Sadalmelik",
+        "name": "Sadalmelik",
+        "type": "star",
+        "ra": 331.5,
+        "dec": -0.32,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "aqr",
+          "name": "Aquarius"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Sadalmelik"
+      },
+      "Sadalsuud": {
+        "id": "Sadalsuud",
+        "name": "Sadalsuud",
+        "type": "star",
+        "ra": 322.95000000000005,
+        "dec": -5.57,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "aqr",
+          "name": "Aquarius"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Sadalsuud"
+      },
+      "Skat": {
+        "id": "Skat",
+        "name": "Skat",
+        "type": "star",
+        "ra": 343.65,
+        "dec": -15.82,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "aqr",
+          "name": "Aquarius"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Skat"
+      },
+      "Achernar": {
+        "id": "Achernar",
+        "name": "Achernar",
+        "type": "star",
+        "ra": 24.44999999999999,
+        "dec": -57.24,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "eri",
+          "name": "Eridanus"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Achernar"
+      },
+      "Acamar": {
+        "id": "Acamar",
+        "name": "Acamar",
+        "type": "star",
+        "ra": 44.55000000000001,
+        "dec": -40.3,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "eri",
+          "name": "Eridanus"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Acamar"
+      },
+      "Cursa": {
+        "id": "Cursa",
+        "name": "Cursa",
+        "type": "star",
+        "ra": 76.94999999999999,
+        "dec": -5.09,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "eri",
+          "name": "Eridanus"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Cursa"
+      },
+      "Markab": {
+        "id": "Markab",
+        "name": "Markab",
+        "type": "star",
+        "ra": 114.75,
+        "dec": -26.8,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "pup",
+          "name": "Puppis"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Markab"
+      },
+      "Scheat": {
+        "id": "Scheat",
+        "name": "Scheat",
+        "type": "star",
+        "ra": 345.9,
+        "dec": 28.08,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "peg",
+          "name": "Pegasus"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Scheat"
+      },
+      "Algenib": {
+        "id": "Algenib",
+        "name": "Algenib",
+        "type": "star",
+        "ra": 3.3000000000000114,
+        "dec": 15.18,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "peg",
+          "name": "Pegasus"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Algenib"
+      },
+      "Enif": {
+        "id": "Enif",
+        "name": "Enif",
+        "type": "star",
+        "ra": 326.0999999999999,
+        "dec": 9.88,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "peg",
+          "name": "Pegasus"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Enif"
+      },
+      "Diphda": {
+        "id": "Diphda",
+        "name": "Diphda",
+        "type": "star",
+        "ra": 10.949999999999989,
+        "dec": -17.99,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "cet",
+          "name": "Cetus"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Diphda"
+      },
+      "Menkar": {
+        "id": "Menkar",
+        "name": "Menkar",
+        "type": "star",
+        "ra": 45,
+        "dec": 8.91,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "cet",
+          "name": "Cetus"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Menkar"
+      },
+      "Mira": {
+        "id": "Mira",
+        "name": "Mira",
+        "type": "star",
+        "ra": 34.80000000000001,
+        "dec": -2.98,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "cet",
+          "name": "Cetus"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Mira"
+      },
+      "Hamal": {
+        "id": "Hamal",
+        "name": "Hamal",
+        "type": "star",
+        "ra": 31.80000000000001,
+        "dec": 23.46,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "ari",
+          "name": "Aries"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Hamal"
+      },
+      "Sheratan": {
+        "id": "Sheratan",
+        "name": "Sheratan",
+        "type": "star",
+        "ra": 28.649999999999977,
+        "dec": 20.81,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "ari",
+          "name": "Aries"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Sheratan"
+      },
+      "Alnair": {
+        "id": "Alnair",
+        "name": "Alnair",
+        "type": "star",
+        "ra": 208.95000000000005,
+        "dec": -47.29,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "cen",
+          "name": "Centaurus"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Alnair"
+      },
+      "Tiaki": {
+        "id": "Tiaki",
+        "name": "Tiaki",
+        "type": "star",
+        "ra": 340.6500000000001,
+        "dec": -46.88,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "gru",
+          "name": "Grus"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Tiaki"
+      },
+      "Peacock": {
+        "id": "Peacock",
+        "name": "Peacock",
+        "type": "star",
+        "ra": 306.45000000000005,
+        "dec": -56.74,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "pav",
+          "name": "Pavo"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Peacock"
+      },
+      "Ankaa": {
+        "id": "Ankaa",
+        "name": "Ankaa",
+        "type": "star",
+        "ra": 6.600000000000023,
+        "dec": -42.31,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "phe",
+          "name": "Phoenix"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Ankaa"
+      },
+      "Regor": {
+        "id": "Regor",
+        "name": "Regor",
+        "type": "star",
+        "ra": 122.39999999999998,
+        "dec": -47.34,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "vel",
+          "name": "Vela"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Regor"
+      },
+      "Alsephina": {
+        "id": "Alsephina",
+        "name": "Alsephina",
+        "type": "star",
+        "ra": 131.25,
+        "dec": -54.71,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "vel",
+          "name": "Vela"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Alsephina"
+      },
+      "Suhail": {
+        "id": "Suhail",
+        "name": "Suhail",
+        "type": "star",
+        "ra": 136.95000000000005,
+        "dec": -43.43,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "vel",
+          "name": "Vela"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Suhail"
+      },
+      "Naos": {
+        "id": "Naos",
+        "name": "Naos",
+        "type": "star",
+        "ra": 120.89999999999998,
+        "dec": -40,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "pup",
+          "name": "Puppis"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Naos"
+      },
+      "Tureis": {
+        "id": "Tureis",
+        "name": "Tureis",
+        "type": "star",
+        "ra": 121.95000000000005,
+        "dec": -24.3,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "pup",
+          "name": "Puppis"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Tureis"
+      },
+      "Atria": {
+        "id": "Atria",
+        "name": "Atria",
+        "type": "star",
+        "ra": 252.14999999999998,
+        "dec": -69.03,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "tra",
+          "name": "Triangulum Australe"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Atria"
+      },
+      "Kraz": {
+        "id": "Kraz",
+        "name": "Kraz",
+        "type": "star",
+        "ra": 188.54999999999995,
+        "dec": -23.4,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "crv",
+          "name": "Corvus"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Kraz"
+      },
+      "Minkar": {
+        "id": "Minkar",
+        "name": "Minkar",
+        "type": "star",
+        "ra": 182.54999999999995,
+        "dec": -22.62,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "crv",
+          "name": "Corvus"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Minkar"
+      },
+      "Algorab": {
+        "id": "Algorab",
+        "name": "Algorab",
+        "type": "star",
+        "ra": 187.5,
+        "dec": -16.52,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "crv",
+          "name": "Corvus"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Algorab"
+      },
+      "Alphard": {
+        "id": "Alphard",
+        "name": "Alphard",
+        "type": "star",
+        "ra": 141.89999999999998,
+        "dec": -8.66,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "hya",
+          "name": "Hydra"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Alphard"
+      },
+      "Alderamin": {
+        "id": "Alderamin",
+        "name": "Alderamin",
+        "type": "star",
+        "ra": 319.65,
+        "dec": 62.59,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "cep",
+          "name": "Cepheus"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Alderamin"
+      },
+      "Alfirk": {
+        "id": "Alfirk",
+        "name": "Alfirk",
+        "type": "star",
+        "ra": 322.20000000000005,
+        "dec": 70.56,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "cep",
+          "name": "Cepheus"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Alfirk"
+      },
+      "Eltanin": {
+        "id": "Eltanin",
+        "name": "Eltanin",
+        "type": "star",
+        "ra": 269.1,
+        "dec": 51.49,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "dra",
+          "name": "Draco"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Eltanin"
+      },
+      "Rastaban": {
+        "id": "Rastaban",
+        "name": "Rastaban",
+        "type": "star",
+        "ra": 262.6500000000001,
+        "dec": 52.3,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "dra",
+          "name": "Draco"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Rastaban"
+      },
+      "Alphecca": {
+        "id": "Alphecca",
+        "name": "Alphecca",
+        "type": "star",
+        "ra": 233.70000000000005,
+        "dec": 26.71,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "crb",
+          "name": "Corona Borealis"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Alphecca"
+      },
+      "Kornephoros": {
+        "id": "Kornephoros",
+        "name": "Kornephoros",
+        "type": "star",
+        "ra": 247.5,
+        "dec": 21.49,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "her",
+          "name": "Hercules"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Kornephoros"
+      },
+      "Rasalgethi": {
+        "id": "Rasalgethi",
+        "name": "Rasalgethi",
+        "type": "star",
+        "ra": 258.5999999999999,
+        "dec": 14.39,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "her",
+          "name": "Hercules"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Rasalgethi"
+      },
+      "Sualocin": {
+        "id": "Sualocin",
+        "name": "Sualocin",
+        "type": "star",
+        "ra": 309.9,
+        "dec": 15.91,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "del",
+          "name": "Delphinus"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Sualocin"
+      },
+      "Rotanev": {
+        "id": "Rotanev",
+        "name": "Rotanev",
+        "type": "star",
+        "ra": 309.45000000000005,
+        "dec": 14.6,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "del",
+          "name": "Delphinus"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Rotanev"
+      },
+      "Fomalhaut": {
+        "id": "Fomalhaut",
+        "name": "Fomalhaut",
+        "type": "star",
+        "ra": 344.4000000000001,
+        "dec": -29.62,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "psa",
+          "name": "Piscis Austrinus"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "term": "Fomalhaut"
+      },
+      "M42": {
+        "id": "M42",
+        "name": "Orion Nebula",
+        "type": "dso",
+        "ra": 83.85000000000002,
+        "dec": -4.61,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "ori",
+          "name": "Orion"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "label": "Nebulosa de Orión",
+        "term": "Orion Nebula"
+      },
+      "M31": {
+        "id": "M31",
+        "name": "Andromeda Galaxy",
+        "type": "dso",
+        "ra": 10.649999999999977,
+        "dec": 41.27,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "and",
+          "name": "Andromeda"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "label": "Galaxia de Andrómeda",
+        "term": "Andromeda Galaxy"
+      },
+      "M45": {
+        "id": "M45",
+        "name": "Pleiades, Seven Sisters or Subaru",
+        "type": "dso",
+        "ra": 56.85000000000002,
+        "dec": 24.12,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "tau",
+          "name": "Taurus"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "label": "Pléyades",
+        "term": "Pleiades"
+      },
+      "M13": {
+        "id": "M13",
+        "name": "Hercules Cluster",
+        "type": "dso",
+        "ra": 250.35000000000002,
+        "dec": 36.46,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "her",
+          "name": "Hercules"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "label": "Cúmulo de Hércules",
+        "term": "Hercules Cluster"
+      },
+      "M8": {
+        "id": "M8",
+        "name": "Lagoon Nebula",
+        "type": "dso",
+        "ra": 270.9,
+        "dec": -23.61,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "sgr",
+          "name": "Sagittarius"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "label": "Nebulosa de la Laguna",
+        "term": "Lagoon Nebula"
+      },
+      "M7": {
+        "id": "M7",
+        "name": "Ptolemy Cluster",
+        "type": "dso",
+        "term": "Ptolemy Cluster",
+        "missing": true,
+        "attemptedAt": "2027-01-01T06:24:32.800Z"
+      },
+      "NGC5139": {
+        "id": "NGC5139",
+        "name": "Omega Centauri",
+        "type": "dso",
+        "term": "Omega Centauri",
+        "missing": true,
+        "attemptedAt": "2027-01-01T06:24:34.615Z"
+      },
+      "NGC104": {
+        "id": "NGC104",
+        "name": "47 Tucanae",
+        "type": "dso",
+        "term": "47 Tucanae",
+        "missing": true,
+        "attemptedAt": "2027-01-01T06:24:36.423Z"
+      },
+      "LMC": {
+        "id": "LMC",
+        "name": "Large Magellanic Cloud",
+        "type": "dso",
+        "term": "Large Magellanic Cloud",
+        "missing": true,
+        "attemptedAt": "2027-01-01T06:24:38.217Z"
+      },
+      "SMC": {
+        "id": "SMC",
+        "name": "Small Magellanic Cloud",
+        "type": "dso",
+        "ra": 13.199999999999989,
+        "dec": -72.8,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "tuc",
+          "name": "Tucana"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "label": "Nube Menor de Magallanes",
+        "term": "Small Magellanic Cloud"
+      },
+      "M1": {
+        "id": "M1",
+        "name": "Crab Nebula",
+        "type": "dso",
+        "ra": 83.69999999999999,
+        "dec": 22.01,
+        "epoch": "J2000",
+        "constellation": {
+          "id": "tau",
+          "name": "Taurus"
+        },
+        "magnitude": null,
+        "color": null,
+        "distanceAU": null,
+        "source": "AstronomyAPI /search",
+        "label": "Nebulosa del Cangrejo",
+        "term": "Crab Nebula"
+      }
+    }
+  }
 }
