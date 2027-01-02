@@ -1,5 +1,5 @@
 {
-  "timestamp": "2027-01-02T14:05:51.970Z",
+  "timestamp": "2027-01-02T14:14:07.059Z",
   "source": "AstronomyAPI v3",
   "referenceLocation": {
     "latitude": 0,
@@ -9,146 +9,146 @@
     "Sun": {
       "name": "Sun",
       "equatorial": {
-        "ra": 282.5645999999999,
-        "dec": -22.93407
+        "ra": 282.57089999999994,
+        "dec": -22.93355
       },
       "epoch": "J2000",
       "horizontalGreenwich": {
-        "alt": 52.56148,
-        "az": 230.20992
+        "alt": 50.95886,
+        "az": 231.85584
       },
       "magnitude": -26.779,
-      "distanceAU": 0.983299799
+      "distanceAU": 0.983300525
     },
     "Moon": {
       "name": "Moon",
       "equatorial": {
-        "ra": 218.92425000000003,
-        "dec": -20.90412
+        "ra": 218.99835000000007,
+        "dec": -20.91485
       },
       "epoch": "J2000",
       "horizontalGreenwich": {
-        "alt": -3.24482,
-        "az": 248.92679
+        "alt": -5.11853,
+        "az": 248.85583
       },
-      "magnitude": -8.615,
-      "distanceAU": 0.002665454
+      "magnitude": -8.612,
+      "distanceAU": 0.002666976
     },
     "Mercury": {
       "name": "Mercury",
       "equatorial": {
-        "ra": 283.30365000000006,
-        "dec": -24.6964
+        "ra": 283.31385,
+        "dec": -24.69587
       },
       "epoch": "J2000",
       "horizontalGreenwich": {
-        "alt": 52.11587,
-        "az": 227.20861
+        "alt": 50.58532,
+        "az": 228.9288
       },
       "magnitude": -1.328,
-      "distanceAU": 1.436478127
+      "distanceAU": 1.436462003
     },
     "Venus": {
       "name": "Venus",
       "equatorial": {
-        "ra": 233.19989999999996,
-        "dec": -15.65444
+        "ra": 233.20574999999997,
+        "dec": -15.65578
       },
       "epoch": "J2000",
       "horizontalGreenwich": {
-        "alt": 9.835,
-        "az": 254.01716
+        "alt": 7.87218,
+        "az": 254.10302
       },
       "magnitude": -4.577,
-      "distanceAU": 0.665413703
+      "distanceAU": 0.665458712
     },
     "Mars": {
       "name": "Mars",
       "equatorial": {
-        "ra": 162.48884999999996,
-        "dec": 11.02807
+        "ra": 162.48945000000003,
+        "dec": 11.02804
       },
       "epoch": "J2000",
       "horizontalGreenwich": {
-        "alt": -58.60196,
-        "az": 291.39526
+        "alt": -60.53248,
+        "az": 292.72917
       },
       "magnitude": -0.174,
-      "distanceAU": 0.901360537
+      "distanceAU": 0.901316454
     },
     "Jupiter": {
       "name": "Jupiter",
       "equatorial": {
-        "ra": 148.53705000000002,
-        "dec": 13.74422
+        "ra": 148.53660000000002,
+        "dec": 13.74437
       },
       "epoch": "J2000",
       "horizontalGreenwich": {
-        "alt": -69.36867,
-        "az": 312.27938
+        "alt": -70.86116,
+        "az": 316.30675
       },
       "magnitude": -2.418,
-      "distanceAU": 4.589200593
+      "distanceAU": 4.589137991
     },
     "Saturn": {
       "name": "Saturn",
       "equatorial": {
-        "ra": 8.32695000000001,
-        "dec": 0.92702
+        "ra": 8.327249999999992,
+        "dec": 0.92713
       },
       "epoch": "J2000",
       "horizontalGreenwich": {
-        "alt": 34.79715,
-        "az": 88.68865
+        "alt": 36.86315,
+        "az": 88.65391
       },
       "magnitude": 0.725,
-      "distanceAU": 9.415767942
+      "distanceAU": 9.415861571
     },
     "Uranus": {
       "name": "Uranus",
       "equatorial": {
-        "ra": 59.80545000000001,
-        "dec": 20.39583
+        "ra": 59.80529999999999,
+        "dec": 20.3958
       },
       "epoch": "J2000",
       "horizontalGreenwich": {
-        "alt": -15.12065,
-        "az": 68.69981
+        "alt": -13.17795,
+        "az": 68.89609
       },
       "magnitude": 5.611,
-      "distanceAU": 18.657527928
+      "distanceAU": 18.657588818
     },
     "Neptune": {
       "name": "Neptune",
       "equatorial": {
-        "ra": 1.7921999999999798,
-        "dec": -0.72382
+        "ra": 1.792349999999999,
+        "dec": -0.72378
       },
       "epoch": "J2000",
       "horizontalGreenwich": {
-        "alt": 41.3318,
-        "az": 90.76198
+        "alt": 43.39874,
+        "az": 90.78743
       },
       "magnitude": 7.895,
-      "distanceAU": 30.034269212
+      "distanceAU": 30.034365988
     },
     "Pluto": {
       "name": "Pluto",
       "equatorial": {
-        "ra": 307.43325000000004,
-        "dec": -23.38292
+        "ra": 307.4334,
+        "dec": -23.38289
       },
       "epoch": "J2000",
       "horizontalGreenwich": {
-        "alt": 66.08354,
-        "az": 192.81952
+        "alt": 65.54647,
+        "az": 197.26724
       },
       "magnitude": 14.603,
-      "distanceAU": 36.57930614
+      "distanceAU": 36.579348289
     }
   },
   "objects": {
-    "timestamp": "2027-01-02T14:05:54.302Z",
+    "timestamp": "2027-01-02T14:14:09.485Z",
     "source": "AstronomyAPI v3 /search",
     "data": {
       "Betelgeuse": {
